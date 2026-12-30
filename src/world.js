@@ -2,9 +2,9 @@
 import { TRACKS, LOAD } from './data/tracks.js';
 import { clamp, lerp, smooth, noise, hash } from './util.js';
 // Auftrag für diesen Start: ohne Eintrag die Schweiz, sonst eine Rennstrecke (gilt genau einmal)
-const takeJob = () => { let s = null; try { s = localStorage.getItem('lts.job'); localStorage.removeItem('lts.job'); } catch {} if (!s && window.name.startsWith('{"track"')) s = window.name; window.name = ''; try { s = JSON.parse(s); } catch { s = null; } const u = new URLSearchParams(location.search).get('track'); if (u) s = { ...s, track: u }; return s && LOAD[s.track] ? s : null; };
+const takeJob = () => { let s = null; try { s = localStorage.getItem('lts.job'); localStorage.removeItem('lts.job'); } catch {} if (!s && window.name.startsWith('{')) s = window.name; window.name = ''; try { s = JSON.parse(s); } catch { s = null; } const u = new URLSearchParams(location.search).get('track'); if (u) s = { ...s, track: u }; return s && (LOAD[s.track] || s.net) ? s : null; };
 export const JOB = takeJob(), setJob = j => { const s = j ? JSON.stringify(j) : ''; try { s ? localStorage.setItem('lts.job', s) : localStorage.removeItem('lts.job'); } catch {} window.name = s; };
-const D = JOB ? await LOAD[JOB.track]() : await import('./data/world.js'), W = D.WORLD, HEIGHT_B64 = D.HEIGHT_B64;
+const D = LOAD[JOB?.track] ? await LOAD[JOB.track]() : await import('./data/world.js'), W = D.WORLD, HEIGHT_B64 = D.HEIGHT_B64;
 export { W, TRACKS };
 const { nx: NX, nz: NZ, c: C, x0: X0, z0: Z0 } = W;
 export const SIZE = { x0: X0, z0: Z0, x1: X0 + NX * C, z1: Z0 + NZ * C };

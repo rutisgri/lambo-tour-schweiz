@@ -7,6 +7,7 @@
 - 19 Orte von Genf bis St. Moritz, rund 90 km Strassen, Pässe, Seen, Viadukte und Lawinengalerien. Das Gelände beruht auf einem echten Höhenmodell (Massstab etwa 1:30, Höhen etwa 1:14).
 - Zehn Autos: Lamborghini Huracán STO, Revuelto, Aventador SVJ, Countach LPI 800-4, Temerario, Urus Performante, Ferrari SF90 Stradale und F40, Bugatti Chiron und Veyron 16.4.
 - Zwölf Rennstrecken im Massstab 1:1 mit Rennen gegen bis zu sieben Computergegner: Nürburgring GP, Nordschleife, Spa-Francorchamps, Monza, Silverstone, Hockenheimring, Red Bull Ring, Imola, Barcelona, Zandvoort, Interlagos und Austin. Runden, Zahl und Stärke der Gegner sind wählbar, ohne Gegner ist freies Training auf Zeit möglich.
+- Zusammen im WLAN: Bis zu vier Handys fahren Rennen gegeneinander oder frei durch die Schweiz. Ein Handy eröffnet das Spiel, die anderen finden es im gleichen WLAN oder am Hotspot. Kein Server, kein Internet.
 - Kameras: hinten, weit oben, Cockpit, Haube.
 
 ## Im Browser starten
@@ -38,6 +39,8 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/roadmesh.js`, `src/city.js`, `src/flora.js` | Strassen, Häuser und Wahrzeichen, Wälder |
 | `src/vehicle.js`, `src/actors.js`, `src/audio.js` | Fahrphysik, Figur und Verkehr, Klang |
 | `src/track.js`, `src/race.js`, `src/line.js` | Rennstrecke, Rennablauf und Gegner, Ideallinie |
+| `src/net.js`, `src/mates.js`, `android/.../Lan.java` | Spiel im WLAN: Ablauf, Mitspieler, Verbindung (TCP 47821, Suche UDP 47822) |
+| `tools/lan/` | Prüfstand mit mehreren Spielern an einem Computer |
 | `tools/prep_tracks.py`, `tools/tracks/` | erzeugt `src/data/track_*.js` aus den Streckendaten |
 | `tools/prep.py` | erzeugt `src/data/world.js` aus den Kartendaten |
 | `android/` | Android-Hülle und Bauskript |

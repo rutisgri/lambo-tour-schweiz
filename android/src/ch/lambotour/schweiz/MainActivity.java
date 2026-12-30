@@ -1,10 +1,13 @@
 package ch.lambotour.schweiz;
 
 import android.app.Activity;
+import android.content.Context;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -13,10 +16,31 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
-/** Zeigt das Spiel aus den App-Assets im Vollbild. Es werden keine Daten aus dem Internet geladen. */
+/** Zeigt das Spiel aus den App-Assets im Vollbild. Es werden keine Daten aus dem Internet geladen; der Netzzugriff dient nur dem Spiel im WLAN. */
 public class MainActivity extends Activity {
     private static final String HOST = "https://spiel.invalid/";
     private WebView web;
+    private final Lan lan = new Lan();
+    private WifiManager.MulticastLock lock;
+
+    /** Für das Spiel als window.LAN sichtbar. Der WebView zeigt ausschliesslich die mitgelieferten Dateien. */
+    public class Bridge {
+        @JavascriptInterface public String host(String name) { listen(true); return lan.host(name); }
+        @JavascriptInterface public String scan() { listen(true); return lan.scan(); }
+        @JavascriptInterface public void join(String addr) { lan.join(addr); }
+        @JavascriptInterface public void send(int id, String line) { lan.send(id, line); }
+        @JavascriptInterface public void kick(int id) { lan.kick(id); }
+        @JavascriptInterface public String poll() { return lan.poll(); }
+        @JavascriptInterface public String address() { return lan.address(); }
+        @JavascriptInterface public void close() { lan.close(); listen(false); }
+    }
+
+    private synchronized void listen(boolean on) { // Rundrufe empfangen
+        try {
+            if (lock == null) { lock = ((WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE)).createMulticastLock("lambotour"); lock.setReferenceCounted(false); }
+            if (on) lock.acquire(); else lock.release();
+        } catch (RuntimeException ignored) { }
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -48,6 +72,7 @@ public class MainActivity extends Activity {
             }
             /* ab API 24, im 23er-SDK noch unbekannt */ public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith(HOST); /* Neuladen für Grafikstufe und Rennstrecke erlauben */ }
         });
+        web.addJavascriptInterface(new Bridge(), "LAN");
         setContentView(web);
         immersive();
         web.loadUrl(HOST + "index.html");
@@ -65,6 +90,6 @@ public class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); immersive(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { lan.close(); listen(false); web.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() { web.evaluateJavascript("window.appBack?window.appBack():false", new android.webkit.ValueCallback<String>() { @Override public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); } }); }
 }
