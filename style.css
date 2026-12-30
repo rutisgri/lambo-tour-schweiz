@@ -71,3 +71,10 @@ input{font:inherit;color:#fff;background:#1c222b;border:2px solid rgba(255,255,2
 .net .gobar{position:static;background:none;padding:10px 0}.net .gobar button{min-height:50px}
 @media(max-height:460px){.gobar button{min-height:46px;padding:0 18px;font-size:16px}.gobar .hot{font-size:17px}}
 @media(max-height:460px){#menu{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom))}#acts{gap:9px}#acts button{min-height:48px;padding:0 18px;font-size:17px}h1{font-size:clamp(32px,6vw,46px);max-width:none}#menu p{margin-top:8px}}
+/* Fliegen */
+.air #steer,.air #bL,.air #bR,.air #bHand,.air #bRun,.air #bHorn{display:none}
+body.air:not(.foot) #walk{display:block}
+.air #dial{filter:none}.air #speed{width:200px;height:143px}.air #bBrake{height:136px}
+body.air.keys #walk{display:none}
+#bRwy{position:absolute;right:calc(14px + env(safe-area-inset-right));top:142px;height:50px;padding:0 20px;border-radius:14px;background:var(--glass);font-size:17px}
+@media(max-height:460px){.air #speed{width:172px;height:123px}.air #bBrake{height:112px}}

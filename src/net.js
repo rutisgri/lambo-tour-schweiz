@@ -2,7 +2,7 @@
 import { CARS } from './cars.js';
 import { JOB, TR } from './world.js';
 import { clamp, lerp } from './util.js';
-export const PROTO = 1, MAXP = 4;
+export const PROTO = 2, MAXP = 4;
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0, okCar = c => CARS.some(q => q.id === c) ? c : 'sto', okCol = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1583c9', okName = s => String(s ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) || 'Gast';
 const person = p => ({ id: num(p?.id, 0, 1e6) | 0, name: okName(p?.name), car: okCar(p?.car), color: okCol(p?.color) });
 const ang = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
@@ -31,7 +31,7 @@ class Net {
   fire(k, ...a) { this.cb[k]?.(...a); }
   restore(me) { const s = JOB?.net; if (!this.L) return; if (!s) { this.L.close(); return; } this.on = true; this.host = !!s.host; this.id = s.id; this.swaps = TR ? [] : s.swaps || []; for (const p of s.players) this.add(p); if (me && this.me()) this.setMe(me.car, me.color); this.toAll({ t: 'rdy', w: this.world }); if (this.host) this.ready.add(0); }
   snapshot(swaps) { return this.on ? { host: this.host, id: this.id, players: this.list.map(({ id, name, car, color }) => ({ id, name, car, color })), swaps: swaps ? this.swaps : [] } : undefined; }
-  add(p) { const q = this.players.get(p.id) || { mot: new Motion(), w: null, foot: null }; Object.assign(q, person(p)); q.id = p.id; this.players.set(q.id, q); return q; }
+  add(p) { const q = this.players.get(p.id) || { mot: new Motion(), w: null, foot: null, craft: -1 }; Object.assign(q, person(p)); q.id = p.id; this.players.set(q.id, q); return q; }
   open(name, car, color) { const e = this.L.host(name); if (e) { this.fire('say', e); return false; } this.players.clear(); this.on = this.host = true; this.id = 0; this.swaps = []; this.add({ id: 0, name, car, color }); this.players.get(0).w = this.world; this.fire('list'); return true; }
   scan() { if (this.L && !this.on && this.state !== 'join') { this.found.clear(); const e = this.L.scan(); if (e) this.fire('say', e); } }
   join(addr, name, car, color) { this.state = 'join'; this.mine = { name: okName(name), car, color }; this.L.join(addr); this.fire('list'); }
@@ -55,7 +55,7 @@ class Net {
       const p = this.add({ ...m, id: from }); this.L.send(from, JSON.stringify({ t: 'wel', id: from, players: this.list.map(({ id, name, car, color, w }) => ({ id, name, car, color, w })), swaps: this.swaps })); this.relay({ t: 'new', p: { id: p.id, name: p.name, car: p.car, color: p.color } }, from); this.fire('list'); this.fire('say', p.name + ' ist dabei'); return; }
     const P = this.host ? sender : this.players.get(who);
     switch (m.t) {
-      case 's': if (!P || P.id === this.id || !Array.isArray(m.d)) return; P.w = typeof m.w === 'string' ? m.w : null; P.mot.push(num(m.k, 0, 1e12), m.d); P.foot = Array.isArray(m.f) ? m.f.slice(0, 5).map(v => num(v, -1e6, 1e6)) : null; if (this.host) this.relay({ ...m, i: from }, from); return;
+      case 's': if (!P || P.id === this.id || !Array.isArray(m.d)) return; P.w = typeof m.w === 'string' ? m.w : null; P.mot.push(num(m.k, 0, 1e12), m.d); P.craft = Number.isInteger(m.c) ? clamp(m.c, -2, 99) : -1; P.foot = Array.isArray(m.f) ? m.f.slice(0, 5).map(v => num(v, -1e6, 1e6)) : null; if (this.host) this.relay({ ...m, i: from }, from); return;
       case 'a': if (this.host || !Array.isArray(m.a)) return; for (const r of m.a.slice(0, 8)) { let q = this.ai.get(r[0]); if (!q) this.ai.set(r[0], q = new Motion()); q.push(num(m.k, 0, 1e12), r.slice(1)); } return;
       case 'me': if (!P) return; P.car = okCar(m.car); P.color = okCol(m.color); if (this.host) this.relay({ t: 'me', i: from, car: P.car, color: P.color }, from); this.fire('car', P); this.fire('list'); return;
       case 'rdy': if (!P) return; P.w = typeof m.w === 'string' ? m.w : ''; if (this.host) { this.ready.add(from); this.relay({ t: 'rdy', i: from, w: P.w }, from); if (!P.w) this.L.send(from, JSON.stringify({ t: 'swaps', l: this.swaps })); this.fire('ready'); } this.fire('list'); return;
@@ -74,8 +74,8 @@ class Net {
       case 'again': this.fire('again', num(m.d, 3, 12)); return;
     }
   }
-  cleanSwap(s) { const L = s?.left, T = s?.take; return { take: Array.isArray(T) ? [num(T[0], -1e6, 1e6), num(T[1], -1e6, 1e6)] : null, left: L ? { id: okCar(L.id), color: okCol(L.color), x: num(L.x, -1e6, 1e6), z: num(L.z, -1e6, 1e6), yaw: num(L.yaw, -100, 100) } : null }; }
+  cleanSwap(s) { const L = s?.left, T = s?.take; return { take: Array.isArray(T) ? [num(T[0], -1e6, 1e6), num(T[1], -1e6, 1e6)] : null, left: L ? { id: okCar(L.id), color: okCol(L.color), x: num(L.x, -1e6, 1e6), z: num(L.z, -1e6, 1e6), yaw: num(L.yaw, -100, 100) } : null, craft: Array.isArray(s?.craft) ? [num(s.craft[0], 0, 99) | 0, ...s.craft.slice(1, 5).map(v => num(v, -1e6, 1e6))] : null }; }
   // 20 Meldungen je Sekunde
-  tick(mine, foot, ai) { if (!this.on || this.players.size < 2) return; const now = performance.now(); if (now - this.last < 48) return; this.last = now; const m = this.me(); if (m) m.w = this.world; const k = Math.round(now); this.toAll({ t: 's', i: this.id, k, w: this.world, d: mine, ...(foot ? { f: foot } : {}) }); if (this.host && ai?.length) this.toAll({ t: 'a', k, a: ai }); }
+  tick(mine, foot, ai, craft = -1) { if (!this.on || this.players.size < 2) return; const now = performance.now(); if (now - this.last < 48) return; this.last = now; const m = this.me(); if (m) m.w = this.world; const k = Math.round(now); this.toAll({ t: 's', i: this.id, k, w: this.world, d: mine, ...(craft === -1 ? {} : { c: craft }), ...(foot ? { f: foot } : {}) }); if (this.host && ai?.length) this.toAll({ t: 'a', k, a: ai }); }
 }
 export const NET = new Net();

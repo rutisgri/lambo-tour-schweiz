@@ -8,7 +8,8 @@
 - Zehn Autos: Lamborghini Huracán STO, Revuelto, Aventador SVJ, Countach LPI 800-4, Temerario, Urus Performante, Ferrari SF90 Stradale und F40, Bugatti Chiron und Veyron 16.4.
 - Zwölf Rennstrecken im Massstab 1:1 mit Rennen gegen bis zu sieben Computergegner: Nürburgring GP, Nordschleife, Spa-Francorchamps, Monza, Silverstone, Hockenheimring, Red Bull Ring, Imola, Barcelona, Zandvoort, Interlagos und Austin. Runden, Zahl und Stärke der Gegner sind wählbar, ohne Gegner ist freies Training auf Zeit möglich.
 - Zusammen im WLAN: Bis zu vier Handys fahren Rennen gegeneinander oder frei durch die Schweiz. Ein Handy eröffnet das Spiel, die anderen finden es im gleichen WLAN oder am Hotspot. Kein Server, kein Internet.
-- Kameras: hinten, weit oben, Cockpit, Haube.
+- Fliegen: fünf Flughäfen (Zürich, Genf, Basel, Bern, St. Gallen) mit Pilatus PC-24, F/A-18 Hornet und Helikopter H125, dazu Helikopterplätze in Lugano, Zermatt, St. Moritz und Interlaken. Einsteigen, abheben, landen und mit Auto, Jet oder Helikopter weiter, auch im WLAN-Spiel.
+- Kameras: hinten, weit oben, Cockpit, Haube oder Nase.
 
 ## Im Browser starten
 
@@ -18,7 +19,7 @@ mkdir -p vendor && cp node_modules/three/build/three.module.js node_modules/thre
 npx http-server .   # oder ein anderer lokaler Webserver
 ```
 
-Tastatur: Pfeile oder WASD, `C` Kamera, `F` ein- und aussteigen, Leertaste Handbremse, `M` Karte, `H` Hupe.
+Tastatur: Pfeile oder WASD, `C` Kamera, `F` ein- und aussteigen, Leertaste Handbremse, `M` Karte, `H` Hupe. Im Flugzeug und Helikopter: `W` mehr Schub oder steigen, `S` weniger Schub, bremsen oder sinken, Pfeile lenken.
 
 ## Android-App bauen
 
@@ -38,14 +39,16 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/world.js`, `src/terrain.js` | Höhenmodell, Strassennetz, Gelände |
 | `src/roadmesh.js`, `src/city.js`, `src/flora.js` | Strassen, Häuser und Wahrzeichen, Wälder |
 | `src/vehicle.js`, `src/actors.js`, `src/audio.js` | Fahrphysik, Figur und Verkehr, Klang |
+| `src/airport.js`, `src/aircraft.js`, `src/flight.js` | Flughäfen, Jets und Helikopter, Flugphysik |
 | `src/track.js`, `src/race.js`, `src/line.js` | Rennstrecke, Rennablauf und Gegner, Ideallinie |
 | `src/net.js`, `src/mates.js`, `android/.../Lan.java` | Spiel im WLAN: Ablauf, Mitspieler, Verbindung (TCP 47821, Suche UDP 47822) |
 | `tools/lan/` | Prüfstand mit mehreren Spielern an einem Computer |
 | `tools/prep_tracks.py`, `tools/tracks/` | erzeugt `src/data/track_*.js` aus den Streckendaten |
 | `tools/prep.py` | erzeugt `src/data/world.js` aus den Kartendaten |
+| `tools/airports.mjs` | sucht die Plätze der Flughäfen und erzeugt `src/data/airports.js` |
 | `android/` | Android-Hülle und Bauskript |
 
 ## Daten und Rechte
 
 Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/AWS, u. a. SRTM und EU-DEM). Seen und Grenze: Natural Earth. Rennstrecken: Verlauf von [f1-circuits](https://github.com/bacinger/f1-circuits) (MIT, © Tomislav Bacinger), Verlauf der Nordschleife aus einer GPS-Aufzeichnung; Wald, Wasser und Gebäude © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/), über Overture Maps. Die Dateien `src/data/track_*.js` stehen darum unter der ODbL. 3D-Engine: three.js (MIT).
-Inoffizielles Fanprojekt, nicht mit Automobili Lamborghini, Ferrari, Bugatti oder den Betreibern der Rennstrecken verbunden. Lamborghini, Ferrari, Bugatti und die Modellnamen sind Marken ihrer Inhaber.
+Inoffizielles Fanprojekt, nicht mit Automobili Lamborghini, Ferrari, Bugatti oder den Betreibern der Rennstrecken verbunden. Lamborghini, Ferrari, Bugatti, Pilatus und die Modellnamen sind Marken ihrer Inhaber.

@@ -1,0 +1,19 @@
+// Plätze für Flughäfen und Helikopterlandeplätze suchen, Zufahrt festlegen -> src/data/airports.js
+import fs from 'fs';
+const {WORLD:W,HEIGHT_B64}=await import('../src/data/world.js');import zlib from 'zlib';
+const raw=zlib.inflateSync(Buffer.from(HEIGHT_B64,'base64')),n=W.nx*W.nz,H=new Float32Array(n);for(let j=0;j<W.nz;j++){let a=0;for(let i=0;i<W.nx;i++){const k=j*W.nx+i;a=(a+raw[k]+(raw[k+n]<<8))&65535;H[k]=a/128-20}}
+
+const h=(x,z)=>{const u=(x-W.x0)/W.c,v=(z-W.z0)/W.c,i=u|0,j=v|0,a=u-i,b=v-j,k=j*W.nx+i;return (H[k]*(1-a)+H[k+1]*a)*(1-b)+(H[k+W.nx]*(1-a)+H[k+W.nx+1]*a)*b};
+const inl=(x,z)=>W.lakes.some(([y,p])=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])r=!r;return r});
+// Piste 620 x 170: ebenste Lage nahe Ort
+const segs=[];for(const r of W.roads)for(let i=0;i+5<r.p.length;i+=3)segs.push([r.p[i],r.p[i+2],r.p[i+3],r.p[i+5],r.w/2]);
+const sd=(x,z,s)=>{const dx=s[2]-s[0],dz=s[3]-s[1],t=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4]};
+
+const free=(x,z,y,L,B,gap,max)=>{const cs=Math.cos(y),sn=Math.sin(y);let mn=1e9,mx=-1e9;const st=Math.min(40,L/4);for(let u=-L/2;u<=L/2+.1;u+=st)for(let v=-B/2;v<=B/2+.1;v+=B/4){const px=x+sn*u-cs*v,pz=z+cs*u+sn*v;if(px<W.x0+80||pz<W.z0+80||px>W.x0+W.nx*W.c-80||pz>W.z0+W.nz*W.c-80||inl(px,pz))return null;const q=h(px,pz);mn=Math.min(mn,q);mx=Math.max(mx,q);if(mx-mn>max)return null;for(const s of segs)if(Math.abs(s[0]-px)+Math.abs(s[1]-pz)<120&&sd(px,pz,s)<gap)return null;for(const q of W.cities)if(Math.hypot(px-q.x,pz-q.z)<q.r*1.08)return null}return [mn,mx]};
+const only=process.argv.slice(2),old=only.length?(await import('../src/data/airports.js')).AIRPORTS:[],out=old.filter(a=>!only.includes(a.n));
+// lokale Achsen: u entlang der Piste, v nach rechts (Terminalseite)
+const plan=[['Zürich',640,190,26],['Genf',640,190,26],['Basel',640,190,26],['Bern',640,190,26],['St. Gallen',640,190,26],['Zermatt',36,36,20,1],['St. Moritz',36,36,20,1],['Interlaken',36,36,14,1],['Lugano',56,56,14,1]];
+for(const [name,L,B,max,pad] of plan){if(only.length&&!only.includes(name))continue;const c=W.cities.find(c=>c.n===name);let best=null;for(let d=c.r+(pad?45:110);d<c.r+(pad?420:620);d+=pad?14:36)for(let a=0;a<6.28;a+=pad?.12:.1)for(let y=0;y<6.28;y+=pad?1.57:.157){const x=c.x+Math.sin(a)*d,z=c.z+Math.cos(a)*d,f=free(x,z,y,L,B,pad?7:9,max);if(!f)continue;const cs=Math.cos(y),sn=Math.sin(y),U=pad?0:150,V=B/2,ex=x+sn*U-cs*V,ez=z+cs*U+sn*V;let bd=1e9,br=null;for(const r of W.roads){if(r.k)continue;for(let i=3;i<r.p.length/3-3;i++){const q=Math.hypot(r.p[i*3]-ex,r.p[i*3+2]-ez);if(q<bd){const dx=r.p[i*3]-ex,dz=r.p[i*3+2]-ez;if((dx*-cs+dz*sn)/(q||1)<.45)continue;bd=q;br=[r,i]}}}if(!br||bd>(pad?260:420))continue;const hy=pad?(f[0]+f[1])/2:f[0]*.45+f[1]*.55,g=Math.abs(br[0].p[br[1]*3+1]-hy)/bd;if(g>(pad?.24:.13))continue;const cost=(f[1]-f[0])*1.0+bd*.05+d*.006+g*40;if(!best||cost<best.cost)best={cost,x,z,y,hy,bd,g,br,ex,ez,df:f[1]-f[0]}}
+ if(!best){console.log(name,'nichts');continue}const {x,z,y,hy,br,ex,ez}=best,[r,i]=br,rx=r.p[i*3],ry=r.p[i*3+1],rz=r.p[i*3+2],n=Math.max(3,Math.round(best.bd/8)),p=[];const cs=Math.cos(y),sn=Math.sin(y);for(let k=-1;k<=n;k++){const t=k/n,s=Math.max(0,t),e=s*s*(3-2*s);p.push(+(k<0?ex+cs*14:ex+(rx-ex)*t).toFixed(2),+(hy+(ry-hy)*e).toFixed(2),+(k<0?ez-sn*14:ez+(rz-ez)*t).toFixed(2))}
+ out.push({n:name,pad:pad||0,x:+x.toFixed(1),z:+z.toFixed(1),yaw:+y.toFixed(3),y:+hy.toFixed(2),L,B,road:p});console.log(name,x|0,z|0,y.toFixed(2),'y',hy.toFixed(1),'df',best.df.toFixed(1),'Zufahrt',best.bd|0,'Steigung',best.g.toFixed(3))}
+fs.writeFileSync(new URL('../src/data/airports.js',import.meta.url),'// Generiert von tools/airports.mjs\nexport const AIRPORTS='+JSON.stringify(out)+';\n');

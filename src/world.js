@@ -1,11 +1,19 @@
 // Gelände, Strassennetz und Bodenabfrage
 import { TRACKS, LOAD } from './data/tracks.js';
+import { AIRPORTS } from './data/airports.js';
 import { clamp, lerp, smooth, noise, hash } from './util.js';
 // Auftrag für diesen Start: ohne Eintrag die Schweiz, sonst eine Rennstrecke (gilt genau einmal)
 const takeJob = () => { let s = null; try { s = localStorage.getItem('lts.job'); localStorage.removeItem('lts.job'); } catch {} if (!s && window.name.startsWith('{')) s = window.name; window.name = ''; try { s = JSON.parse(s); } catch { s = null; } const u = new URLSearchParams(location.search).get('track'); if (u) s = { ...s, track: u }; return s && (LOAD[s.track] || s.net) ? s : null; };
 export const JOB = takeJob(), setJob = j => { const s = j ? JSON.stringify(j) : ''; try { s ? localStorage.setItem('lts.job', s) : localStorage.removeItem('lts.job'); } catch {} window.name = s; };
 const D = LOAD[JOB?.track] ? await LOAD[JOB.track]() : await import('./data/world.js'), W = D.WORLD, HEIGHT_B64 = D.HEIGHT_B64;
 export { W, TRACKS };
+/* ---------- Flughäfen: u entlang der Piste, v nach rechts zum Terminal ---------- */
+export const AIR = W.track ? [] : AIRPORTS.map(a => ({ ...a, cs: Math.cos(a.yaw), sn: Math.sin(a.yaw), R: Math.hypot(a.L, a.B) / 2 }));
+for (const a of AIR) W.roads.push({ a: 'Flughafen', b: a.n, k: 1, w: 6.4, p: a.road });
+export const airPos = (a, u, v) => ({ x: a.x + a.sn * u - a.cs * v, z: a.z + a.cs * u + a.sn * v });
+export function airAt(x, z, m = 0) { for (const a of AIR) { const dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; if (Math.abs(dx * a.sn + dz * a.cs) < a.L / 2 + m && Math.abs(-dx * a.cs + dz * a.sn) < a.B / 2 + m) return a; } return null; }
+export function pavedAt(x, z) { const a = airAt(x, z); if (!a) return null; const dx = x - a.x, dz = z - a.z, u = dx * a.sn + dz * a.cs, v = -dx * a.cs + dz * a.sn; if (a.pad) return u * u + v * v < 156 ? a : null; const U = Math.abs(u); return U < 300 && (Math.abs(v + 62) < 16 || Math.abs(v + 16) < 6.5) || v > -47 && v < -21 && (U < 7 || Math.abs(U - 285) < 7) || u > -170 && u < 260 && v > -12 && v < 66 || Math.abs(u - 150) < 7 && v > 59 && v < 84 ? a : null; }
+const level = (x, z, h) => { for (const a of AIR) { const m = a.pad ? 34 : 105, dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; const e = Math.max(Math.abs(dx * a.sn + dz * a.cs) - a.L / 2, 0), f = Math.max(Math.abs(-dx * a.cs + dz * a.sn) - a.B / 2, 0), d = Math.hypot(e, f); if (d < m) return lerp(a.y - .3, h, smooth(a.pad ? 2 : 22, m, d)); } return h; };
 const { nx: NX, nz: NZ, c: C, x0: X0, z0: Z0 } = W;
 export const SIZE = { x0: X0, z0: Z0, x1: X0 + NX * C, z1: Z0 + NZ * C };
 let H, MASK;
@@ -29,7 +37,8 @@ function matterhorn(x, z) { // markante Pyramide mit vier Graten und schiefem Gi
   let u = x - MH[0], v = z - MH[1]; const d = Math.hypot(u, v); if (d > 270) return -1; const t = 1 - d / 270; u += t * t * 20 + (noise(x / 55, z / 55, 78) - .5) * 44 * (1 - t); v += (noise(x / 55, z / 55, 79) - .5) * 44 * (1 - t); const c = .82, s = .57, a = Math.abs(u * c - v * s), b = Math.abs(u * s + v * c), q = (Math.max(a, b) * .42 + (a + b) * .62) / 235;
   return 100 + 262 * Math.pow(Math.max(0, 1 - q), 1.28) + (.5 - Math.abs(noise(x / 24, z / 24, 77) - .5) * 2) * 22 * (1 - t * .75);
 }
-function natural(x, z) {
+function natural(x, z) { return AIR.length ? level(x, z, relief(x, z)) : relief(x, z); }
+function relief(x, z) {
   let h = dem(x, z); if (TR) return h; const mh = Math.abs(x - MH[0]) < 270 && Math.abs(z - MH[1]) < 270 ? matterhorn(x, z) : -1;
   if (mh > h) { const zc = W.cities[5], k = smooth(zc.r * .72, zc.r * 1.02, Math.hypot(x - zc.x, z - zc.z)); return h + (mh - h) * k; }
   if (h > 24) {
@@ -105,6 +114,7 @@ export function height(x, z, cell = 4) {
 /* Fahrbahn- oder Geländehöhe für Fahrzeuge */
 const gi = { y: 0, t: 0, d: 0, bridge: 0 };
 export function ground(x, z, out = gi) {
+  if (AIR.length) { const a = pavedAt(x, z); if (a) { out.y = a.y; out.t = 1; out.d = 5; out.bridge = 0; return out; } }
   near(x, z); let w = 0, sy = 0, sb = 0, e0 = 1e9;
   for (let m = 0; m < nN; m++) { const e = nD[m] - roads[nR[m]].hw - 1.0 - KERB; if (e < e0) e0 = e; if (e < 0) { const q = e * e + .001; w += q; sy += q * nY[m]; sb += q * nB[m]; } }
   out.d = e0 + 1 + KERB; out.bridge = w ? sb / w : 0;
@@ -131,7 +141,7 @@ export const lakeNear = (x, z, m) => { for (const [a, b, c, d, y] of lakeBB) if 
 /* ---------- Bewuchs ---------- */
 export function forest(x, z, h) {
   if (TR) { let u = clamp((x - X0) / C, 0, NX - 1.01), v = clamp((z - Z0) / C, 0, NZ - 1.01); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i, M = q => MASK[q] >> 4; const m = ((M(k) * (1 - a) + M(k + 1) * a) * (1 - b) + (M(k + NX) * (1 - a) + M(k + NX + 1) * a) * b) / 15; const f = smooth(.3, .62, m + (noise(x / 19, z / 19, 23) - .5) * .5); return f > .01 ? f * smooth(1, 6, fence(x, z)) : 0; }
-  if (h > 150) return 0;
+  if (h > 150 || airAt(x, z, 24)) return 0;
   let f = noise(x / 210, z / 210, 21) * .62 + noise(x / 70, z / 70, 22) * .3 + noise(x / 22, z / 22, 23) * .08;
   f += smooth(26, 75, h) * .13 - smooth(112, 148, h) * .5;
   return smooth(.53, .60, f);
