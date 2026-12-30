@@ -25,20 +25,21 @@ export function groundTextures(n = 512) {
 export function waterNormal(n = 256) { const a = fbm(n, 6, 4, 90), b = fbm(n, 9, 3, 95, true); for (let i = 0; i < a.length; i++) a[i] = a[i] * .6 + b[i] * .4; return tex(normalFrom(a, n, 5), n); }
 
 // Fahrbahn: u quer (0..1 = ganze Breite), v längs 12 m
-export function roadTextures(aniso) {
+export function roadTextures(aniso, race) {
   const W = 512, H = 1024, base = fbm(512, 32, 4, 60), fine = tnoise(512, 256, 61), out = {};
   const draw = (kind) => { const [c, g] = cv(W, H), im = g.createImageData(W, H), d = im.data;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y % 512) * 512 + x, u = x / W; let v = 74 + (base[k] - .5) * 26 + (fine[k] - .5) * 24; const tr = Math.min(Math.abs(u - .15), Math.abs(u - .35), Math.abs(u - .65), Math.abs(u - .85)); v -= 9 * Math.exp(-tr * tr * 900); const i = (y * W + x) * 4; d[i] = v; d[i + 1] = v + 1; d[i + 2] = v + 3; d[i + 3] = 255; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y % 512) * 512 + x, u = x / W; let v = (kind === 'race' ? 64 : 74) + (base[k] - .5) * 26 + (fine[k] - .5) * 24; const tr = Math.min(Math.abs(u - .15), Math.abs(u - .35), Math.abs(u - .65), Math.abs(u - .85)); if (kind !== 'race' && kind !== 'plain') v -= 9 * Math.exp(-tr * tr * 900); const i = (y * W + x) * 4; d[i] = v; d[i + 1] = v + 1; d[i + 2] = v + 3; d[i + 3] = 255; }
     g.putImageData(im, 0, 0);
     // Risse, Flicken
-    const r = rng(5); g.strokeStyle = 'rgba(18,18,20,.55)'; g.lineWidth = 1.6; for (let i = 0; i < 5; i++) { g.beginPath(); let x = r() * W, y = r() * H; g.moveTo(x, y); for (let j = 0; j < 14; j++) { x += (r() - .5) * 26; y += r() * 24; g.lineTo(x, y); } g.stroke(); }
+    const r = rng(5); g.strokeStyle = 'rgba(18,18,20,.55)'; g.lineWidth = 1.6; for (let i = 0; i < (kind === 'race' ? 1 : kind === 'plain' ? 0 : 5); i++) { g.beginPath(); let x = r() * W, y = r() * H; g.moveTo(x, y); for (let j = 0; j < 14; j++) { x += (r() - .5) * 26; y += r() * 24; g.lineTo(x, y); } g.stroke(); }
     if (kind === 'street') { g.fillStyle = 'rgba(30,30,33,.35)'; g.fillRect(60, 300, 90, 210); }
     g.fillStyle = 'rgba(228,228,222,.93)';
     if (kind === 'main') { g.fillRect(W / 2 - 4.5, 0, 9, H / 2); g.fillRect(14, 0, 8, H); g.fillRect(W - 22, 0, 8, H); }
+    if (kind === 'race') { g.fillRect(5, 0, 8, H); g.fillRect(W - 13, 0, 8, H); }
     g.globalCompositeOperation = 'destination-out'; g.globalCompositeOperation = 'source-over';
     if (kind === 'main') { const q = rng(9); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(64,65,68,${.3 + q() * .5})`; const t = q(), x = t < .33 ? W / 2 - 5 + q() * 10 : t < .66 ? 13 + q() * 10 : W - 23 + q() * 10; g.fillRect(x, q() * H, 1 + q() * 2.4, 1 + q() * 3); } }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t; };
-  out.main = draw('main'); out.street = draw('street');
+  if (race) { out.race = draw('race'); out.plain = draw('plain'); out.plain.wrapS = THREE.RepeatWrapping; } else { out.main = draw('main'); out.street = draw('street'); }
   for (let i = 0; i < fine.length; i++) fine[i] = fine[i] * .7 + base[i] * .3; out.n = tex(normalFrom(fine, 512, .9), 512); 
   // Trottoir
   const [c, g] = cv(256); g.fillStyle = '#8f8e8a'; g.fillRect(0, 0, 256, 256); const im = g.getImageData(0, 0, 256, 256); for (let i = 0; i < 65536; i++) { const q = (fine[(i / 256 | 0) * 512 + i % 256] - .5) * 44; for (let k = 0; k < 3; k++) im.data[i * 4 + k] += q; } g.putImageData(im, 0, 0); g.strokeStyle = 'rgba(50,50,50,.55)'; g.lineWidth = 3; for (const p of [0, 128, 256]) { g.beginPath(); g.moveTo(40, p); g.lineTo(256, p); g.stroke(); } g.beginPath(); g.moveTo(148, 0); g.lineTo(148, 128); g.moveTo(94, 128); g.lineTo(94, 256); g.stroke(); g.fillStyle = '#b5b3ad'; g.fillRect(0, 0, 36, 256); g.fillStyle = '#6d6c69'; g.fillRect(36, 0, 4, 256); g.fillRect(0, 126, 36, 3);

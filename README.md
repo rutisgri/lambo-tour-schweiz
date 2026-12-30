@@ -6,6 +6,7 @@
 
 - 19 Orte von Genf bis St. Moritz, rund 90 km Strassen, Pässe, Seen, Viadukte und Lawinengalerien. Das Gelände beruht auf einem echten Höhenmodell (Massstab etwa 1:30, Höhen etwa 1:14).
 - Zehn Autos: Lamborghini Huracán STO, Revuelto, Aventador SVJ, Countach LPI 800-4, Temerario, Urus Performante, Ferrari SF90 Stradale und F40, Bugatti Chiron und Veyron 16.4.
+- Zwölf Rennstrecken im Massstab 1:1 mit Rennen gegen bis zu sieben Computergegner: Nürburgring GP, Nordschleife, Spa-Francorchamps, Monza, Silverstone, Hockenheimring, Red Bull Ring, Imola, Barcelona, Zandvoort, Interlagos und Austin. Runden, Zahl und Stärke der Gegner sind wählbar, ohne Gegner ist freies Training auf Zeit möglich.
 - Kameras: hinten, weit oben, Cockpit, Haube.
 
 ## Im Browser starten
@@ -36,10 +37,12 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/world.js`, `src/terrain.js` | Höhenmodell, Strassennetz, Gelände |
 | `src/roadmesh.js`, `src/city.js`, `src/flora.js` | Strassen, Häuser und Wahrzeichen, Wälder |
 | `src/vehicle.js`, `src/actors.js`, `src/audio.js` | Fahrphysik, Figur und Verkehr, Klang |
+| `src/track.js`, `src/race.js`, `src/line.js` | Rennstrecke, Rennablauf und Gegner, Ideallinie |
+| `tools/prep_tracks.py`, `tools/tracks/` | erzeugt `src/data/track_*.js` aus den Streckendaten |
 | `tools/prep.py` | erzeugt `src/data/world.js` aus den Kartendaten |
 | `android/` | Android-Hülle und Bauskript |
 
 ## Daten und Rechte
 
-Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/AWS, u. a. SRTM und EU-DEM). Seen und Grenze: Natural Earth. 3D-Engine: three.js (MIT).
-Inoffizielles Fanprojekt, nicht mit Automobili Lamborghini, Ferrari oder Bugatti verbunden. Lamborghini, Ferrari, Bugatti und die Modellnamen sind Marken ihrer Inhaber.
+Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/AWS, u. a. SRTM und EU-DEM). Seen und Grenze: Natural Earth. Rennstrecken: Verlauf von [f1-circuits](https://github.com/bacinger/f1-circuits) (MIT, © Tomislav Bacinger), Verlauf der Nordschleife aus einer GPS-Aufzeichnung; Wald, Wasser und Gebäude © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/), über Overture Maps. Die Dateien `src/data/track_*.js` stehen darum unter der ODbL. 3D-Engine: three.js (MIT).
+Inoffizielles Fanprojekt, nicht mit Automobili Lamborghini, Ferrari, Bugatti oder den Betreibern der Rennstrecken verbunden. Lamborghini, Ferrari, Bugatti und die Modellnamen sind Marken ihrer Inhaber.

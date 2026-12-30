@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lambo Tour Schweiz</title>
-<meta name="claude:search" content="3D-Fahrspiel: Mit einem Huracán STO durch eine verkleinerte Schweiz fahren, unterwegs aussteigen und in andere am Strassenrand parkierte Sportwagen einsteigen. Freie Fahrt durch Städte, Alpenpässe und an Seen, Kamera hinter dem Auto oder im Cockpit, Steuerung per Touch oder Tastatur. Open-World-Rennspiel, Driving Simulator.">
+<meta name="claude:search" content="3D-Fahrspiel: Mit einem Huracán STO durch eine verkleinerte Schweiz fahren, unterwegs aussteigen und in andere am Strassenrand parkierte Sportwagen einsteigen. Freie Fahrt durch Städte, Alpenpässe und an Seen, Rennen gegen Computergegner auf Nürburgring, Spa, Monza und weiteren Strecken. Kamera hinter dem Auto oder im Cockpit, Steuerung per Touch oder Tastatur. Open-World-Rennspiel, Driving Simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
@@ -13,6 +13,9 @@
 <div id="hud" hidden>
   <canvas id="mini" width="300" height="300" aria-label="Karte öffnen"></canvas>
   <div id="place"><b></b><span></span></div>
+  <div id="race"><div id="rHead"><b id="rPos"></b><span id="rLap"></span></div><div id="rTime"><b id="rCur"></b><span id="rLast"></span><span id="rBest"></span></div></div>
+  <div id="rList"></div>
+  <div id="rWrong" hidden>Falsche Richtung</div>
   <div id="speed"><canvas id="dial" width="420" height="300"></canvas></div>
   <div id="top">
     <button id="bMenu" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -32,10 +35,13 @@
   <div id="walk"><div id="stick"><div id="nub"></div></div><button id="bRun" class="ped">Rennen</button></div>
 </div>
 <section id="menu">
-  <div id="title"><h1>Lambo Tour Schweiz</h1><p id="sub">Von Genf bis St. Moritz: 19 Orte, Alpenpässe und Seen. Steig aus, such dir am Strassenrand den nächsten Lamborghini, Ferrari oder Bugatti und fahr weiter.</p></div>
+  <div id="title"><h1>Lambo Tour Schweiz</h1><p id="sub">Von Genf bis St. Moritz: 19 Orte, Alpenpässe und Seen. Steig aus, such dir am Strassenrand den nächsten Lamborghini, Ferrari oder Bugatti und fahr weiter. Oder tritt auf 12 Rennstrecken gegen andere an.</p></div>
   <div id="load"><div id="bar"><i></i></div><span id="lt">Karte wird entpackt</span></div>
   <div id="acts" hidden>
     <button id="go">Losfahren</button>
+    <button id="oNew" hidden>Neu starten</button>
+    <button id="oRace">Rennstrecken</button>
+    <button id="oHome" hidden>Zurück in die Schweiz</button>
     <button id="oMap">Karte und Reise</button>
     <button id="oGar">Gefundene Autos <b id="found"></b></button>
     <button id="oSet">Einstellungen</button>

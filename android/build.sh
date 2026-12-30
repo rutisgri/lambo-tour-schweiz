@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
 B=android/build; rm -rf "$B"; mkdir -p "$B/assets" "$B/cls" "$B/res"
-npx esbuild src/main.js --bundle --minify --format=esm --target=chrome90 --outfile="$B/assets/game.js" --log-level=warning
+npx esbuild src/main.js --bundle --minify --format=esm --target=chrome90 --splitting --entry-names=game --chunk-names=[name]-[hash] --outdir="$B/assets" --log-level=warning
 cp style.css "$B/assets/"
 sed -e '/importmap/d' -e 's#src/main.js#game.js#' index.html > "$B/assets/index.html"
 aapt2 compile --dir android/res -o "$B/res.zip"

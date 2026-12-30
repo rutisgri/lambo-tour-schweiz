@@ -1,6 +1,6 @@
 // Gelände mit Detailstufen
 import * as THREE from 'three';
-import { height, SIZE, W, forest, lakeNear, cityAt } from './world.js';
+import { height, SIZE, W, forest, lakeNear, cityAt, TR, farm } from './world.js';
 import { clamp, smooth } from './util.js';
 import { groundTextures, waterNormal } from './textures.js';
 const N = 40, SK = 1;
@@ -31,7 +31,7 @@ float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i)
  vec3 urb=mix(grass,texture2D(tR,vW.xz*.11).rgb*.62,.0); vec3 col=mix(mix(grass,urb,vB.z),rock,gRock);
  float sh=vB.w; col=mix(col,vec3(.30,.27,.21)*(.6+.8*g1.a),sh*(1.-gRock)); col=mix(col,vec3(.86,.90,.96)*(.88+.14*rf.a),gSnow); diffuseColor.rgb*=col;`)
       .replace('#include <normal_fragment_maps>', hq ? `{ vec2 ga=texture2D(tGN,vW.xz*.16).xy*2.-1.; vec2 ra=(w3.y>.5?texture2D(tRN,vW.xz*.045):w3.x>w3.z?texture2D(tRN,vW.zy*.045):texture2D(tRN,vW.xy*.045)).xy*2.-1.; vec2 q=mix(ga*.55,ra*.75,gRock)*(1.-gSnow*.7)*(1.-smoothstep(150.,900.,dist)*.6); vec3 wn=normalize(n0+(w3.y>.5||gRock<.5?vec3(q.x,0.,q.y):w3.x>w3.z?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.))); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }` : '')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.97,.6,gSnow);');
+      .replace(/vW\.y\b/g, TR ? '(vW.y*.001+6.)' : 'vW.y').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.97,.6,gSnow);');
   };
   return m;
 }
@@ -52,7 +52,7 @@ export class Terrain {
       const a = clamp(i - 1, 0, N), b = clamp(j - 1, 0, N), k = (b + 1) * K + a + 1, o = j * M + i, x = n.x + a * c, z = n.z + b * c; let y = H[k]; const dx = H[k - 1] - H[k + 1], dz = H[k - K] - H[k + K], l = Math.hypot(dx, dz, 2 * c);
       const sk = a !== i - 1 || b !== j - 1; y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       P[o * 3] = x; P[o * 3 + 1] = sk ? y - c * 2.2 - 1 : y; P[o * 3 + 2] = z; Q[o * 3] = dx / l; Q[o * 3 + 1] = 2 * c / l; Q[o * 3 + 2] = dz / l;
-      const f = forest(x, z, y), C = cityAt(x, z), u = smooth(C.c.r * 1.12, C.c.r * .8, C.d), up = 2 * c / l, ly = lakeNear(x, z, 30); B[o * 4] = 255 * f * (1 - u) * smooth(.55, .75, up); B[o * 4 + 1] = 255 * smooth(48, 30, y) * smooth(.955, .985, up) * (1 - f) * (1 - u); B[o * 4 + 2] = 255 * u; B[o * 4 + 3] = 255 * smooth(1.5, .5, y - ly);
+      const f = forest(x, z, y), C = cityAt(x, z), u = smooth(C.c.r * 1.12, C.c.r * .8, C.d), up = 2 * c / l, ly = lakeNear(x, z, 30); B[o * 4] = 255 * f * (1 - u) * smooth(.55, .75, up); B[o * 4 + 1] = 255 * (TR ? farm(x, z) : smooth(48, 30, y)) * smooth(.955, .985, up) * (1 - f) * (1 - u); B[o * 4 + 2] = 255 * u; B[o * 4 + 3] = 255 * smooth(1.5, .5, y - ly);
     } if (j % 4 === 0) yield; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('aB', new THREE.BufferAttribute(B, 4, true)); g.setIndex(idx);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(n.x + n.s / 2, (y0 + y1) / 2, n.z + n.s / 2), Math.hypot(n.s * .71, (y1 - y0) / 2 + 5));

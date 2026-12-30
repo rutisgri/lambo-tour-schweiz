@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
                 try { return new WebResourceResponse(mime, "utf-8", getAssets().open(path)); }
                 catch (IOException e) { return none(); }
             }
-            /* ab API 24, im 23er-SDK noch unbekannt */ public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            /* ab API 24, im 23er-SDK noch unbekannt */ public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith(HOST); /* Neuladen für Grafikstufe und Rennstrecke erlauben */ }
         });
         setContentView(web);
         immersive();

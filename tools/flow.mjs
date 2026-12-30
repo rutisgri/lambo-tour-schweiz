@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core'; import http from 'http'; import fs from 'fs'; import path from 'path';
+const MT={'.js':'text/javascript','.html':'text/html','.css':'text/css'},root=process.argv[2]||'.';
+const srv=http.createServer((q,r)=>{const f=root+decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html');if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',MT[path.extname(f)]||'application/octet-stream');r.end(fs.readFileSync(f))}).listen(0);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:780,height:360}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&console.log(m.text()));
+const ready=()=>p.waitForFunction('window.G&&G.state==="menu"&&!document.getElementById("acts").hidden',null,{timeout:90000});
+await p.goto(`http://localhost:${srv.address().port}/index.html?q=niedrig`);await ready();
+const pos=await p.evaluate("(()=>{G.teleport(G.roads[3].X[20],G.roads[3].Z[20],1);return [G.veh.x|0,G.veh.z|0]})()");
+await p.click('#oRace');await p.click('.tracks button:nth-child(4)');await p.click('text=Schwer');await p.click('text=Temerario');await p.evaluate("window.OLD=1");await p.click('text=Zur Rennstrecke');
+await p.waitForFunction('!window.OLD',null,{timeout:60000});await ready();
+console.log(pos,await p.evaluate("[G.W.track.id,G.veh.def.id,G.race.set.lv,G.race.all.length,document.getElementById('go').textContent]"));await p.screenshot({path:'/tmp/f1.png'});
+await p.click('#go');await p.waitForFunction('G.race.phase==="rennen"',null,{timeout:60000});await p.keyboard.down('w');await p.waitForTimeout(4000);await p.screenshot({path:'/tmp/f2.png'});console.log(await p.evaluate("[G.veh.kmh,G.race.phase,G.race.me.prog]"));await p.keyboard.up('w');
+await p.click('#bMenu');await p.evaluate("window.OLD=1");await p.click('#oHome');await p.waitForFunction('!window.OLD',null,{timeout:60000});await ready();console.log(await p.evaluate("[G.W.track?.id||'Schweiz',G.veh.x|0,G.veh.z|0,G.veh.def.id]"));
+await b.close();srv.close();
