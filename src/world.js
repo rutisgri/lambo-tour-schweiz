@@ -1,6 +1,6 @@
 // Gelände, Strassennetz und Bodenabfrage
 import { TRACKS, LOAD } from './data/tracks.js';
-import { PIERLIST } from './data/piers.js';
+import { PIERLIST, PIERROADS } from './data/piers.js';
 import { AIRPORTS } from './data/airports.js';
 import { clamp, lerp, smooth, noise, hash } from './util.js';
 // Auftrag für diesen Start: ohne Eintrag die Schweiz, sonst eine Rennstrecke (gilt genau einmal)
@@ -11,13 +11,14 @@ export { W, TRACKS };
 /* ---------- Flughäfen: u entlang der Piste, v nach rechts zum Terminal ---------- */
 export const AIR = W.track ? [] : AIRPORTS.map(a => ({ ...a, cs: Math.cos(a.yaw), sn: Math.sin(a.yaw), R: Math.hypot(a.L, a.B) / 2 }));
 for (const a of AIR) W.roads.push({ a: 'Flughafen', b: a.n, k: 1, w: 6.4, p: a.road });
+if (!W.track) PIERROADS.forEach((p, i) => W.roads.push({ a: 'Bootssteg', b: String(i), k: 1, w: 5.8, p }));
 export const airPos = (a, u, v) => ({ x: a.x + a.sn * u - a.cs * v, z: a.z + a.cs * u + a.sn * v });
 export function airAt(x, z, m = 0) { for (const a of AIR) { const dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; if (Math.abs(dx * a.sn + dz * a.cs) < a.L / 2 + m && Math.abs(-dx * a.cs + dz * a.sn) < a.B / 2 + m) return a; } return null; }
 export function pavedAt(x, z) { const a = airAt(x, z); if (!a) return null; const dx = x - a.x, dz = z - a.z, u = dx * a.sn + dz * a.cs, v = -dx * a.cs + dz * a.sn; if (a.pad) return u * u + v * v < 156 ? a : null; const U = Math.abs(u); return U < 300 && (Math.abs(v + 62) < 16 || Math.abs(v + 16) < 6.5) || v > -47 && v < -21 && (U < 7 || Math.abs(U - 285) < 7) || u > -170 && u < 260 && v > -12 && v < 66 || Math.abs(u - 150) < 7 && v > 59 && v < 84 ? a : null; }
 // Bootsstege: u vom Ufer zum See, v quer dazu
-export const PIERS = W.track ? [] : PIERLIST.map(([x, z, yaw, y, li]) => ({ x, z, yaw, y, li, L: 16, D: .62, sn: Math.sin(yaw), cs: Math.cos(yaw) }));
+export const PIERS = W.track ? [] : PIERLIST.map(([x, z, yaw, y, li]) => ({ x, z, yaw, y, li, L: 18, D: .62, sn: Math.sin(yaw), cs: Math.cos(yaw) }));
 export const pierPos = (p, u, v) => ({ x: p.x + p.sn * u - p.cs * v, z: p.z + p.cs * u + p.sn * v });
-export function pierAt(x, z, m = 0) { for (const p of PIERS) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 18 + m || Math.abs(dz) > 18 + m) continue; const u = dx * p.sn + dz * p.cs; if (u > -2.6 - m && u < p.L + m && Math.abs(-dx * p.cs + dz * p.sn) < 1.2 + m) return p; } return null; }
+export function pierAt(x, z, m = 0) { for (const p of PIERS) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 19 + m || Math.abs(dz) > 19 + m) continue; const u = dx * p.sn + dz * p.cs; if (u > -5.6 - m && u < p.L + m && Math.abs(-dx * p.cs + dz * p.sn) < 1.2 + m) return p; } return null; }
 const level = (x, z, h) => { for (const a of AIR) { const m = a.pad ? 34 : 105, dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; const e = Math.max(Math.abs(dx * a.sn + dz * a.cs) - a.L / 2, 0), f = Math.max(Math.abs(-dx * a.cs + dz * a.sn) - a.B / 2, 0), d = Math.hypot(e, f); if (d < m) return lerp(a.y - .3, h, smooth(a.pad ? 2 : 22, m, d)); } return h; };
 const { nx: NX, nz: NZ, c: C, x0: X0, z0: Z0 } = W;
 export const SIZE = { x0: X0, z0: Z0, x1: X0 + NX * C, z1: Z0 + NZ * C };

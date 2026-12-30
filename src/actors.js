@@ -4,21 +4,18 @@ import { Body, circle } from './carbody.js';
 import { wheel, sharedMats, compact } from './cars.js';
 import { roads, W, roadPos, ground, cityAt, lakeAt } from './world.js';
 import { boxesAt } from './city.js';
+import { dress as dressUp } from './figure.js';
 import { clamp, lerp, pick } from './util.js';
 export class Person {
-  constructor() {
-    const M = (c, r = .85) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), jacket = M('#1d2430'), jean = M('#2c3a52'), skin = M('#c98f6b', .6), hair = M('#2a1c12'), shoe = M('#e6e4de'), red = M('#c4161c');
-    this.root = new THREE.Group(); const cap = (r, l, m, p, y = 0) => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 5, 12), m); o.position.y = y; o.castShadow = true; p.add(o); return o; };
-    const hips = this.hips = new THREE.Group(); hips.position.y = .93; this.root.add(hips); const t = cap(.165, .30, jacket, hips, .33); t.scale.set(1.18, 1, .78); const pel = cap(.14, .10, jean, hips, .03); pel.scale.set(1.15, 1, .85); const st = new THREE.Mesh(new THREE.BoxGeometry(.05, .42, .02), red); st.position.set(0, .34, .125); hips.add(st);
-    const neck = cap(.055, .06, skin, hips, .64); const head = this.head = new THREE.Group(); head.position.y = .78; hips.add(head); const h = new THREE.Mesh(new THREE.SphereGeometry(.112, 18, 14), skin); h.scale.set(.88, 1.14, 1); h.castShadow = true; const ha = new THREE.Mesh(new THREE.SphereGeometry(.119, 18, 12, 0, 6.3, 0, 1.75), hair); ha.scale.set(.92, 1.12, 1.03); ha.rotation.x = -.35; ha.position.y = .012; const gl = new THREE.Mesh(new THREE.BoxGeometry(.17, .045, .03), M('#0a0a0a', .15)); gl.position.set(0, .02, .1); head.add(h, ha, gl);
-    const limb = (x, y, r, l1, l2, m1, m2, end) => { const a = new THREE.Group(); a.position.set(x, y, 0); hips.add(a); cap(r, l1 - r, m1, a, -l1 / 2); const b = new THREE.Group(); b.position.y = -l1; a.add(b); cap(r * .84, l2 - r, m2, b, -l2 / 2); if (end) end(b); return [a, b]; };
-    const foot = b => { const f = new THREE.Mesh(new THREE.BoxGeometry(.095, .08, .26), shoe); f.position.set(0, -.44, .055); f.castShadow = true; b.add(f); }, hand = b => { const f = new THREE.Mesh(new THREE.SphereGeometry(.048, 10, 8), skin); f.position.y = -.29; b.add(f); };
-    this.legs = [limb(.095, -.02, .078, .44, .42, jean, jean, foot), limb(-.095, -.02, .078, .44, .42, jean, jean, foot)]; this.arms = [limb(.225, .52, .055, .29, .27, jacket, jacket, hand), limb(-.225, .52, .055, .29, .27, jacket, jacket, hand)];
-    this.x = this.z = this.y = this.yaw = this.ph = this.v = 0;
+  constructor(look) {
+    this.root = new THREE.Group(); const hips = this.hips = new THREE.Group(); hips.position.y = .93; this.root.add(hips); this.head = new THREE.Group(); this.head.position.y = .752; this.head.scale.setScalar(.94); hips.add(this.head);
+    const limb = (x, y, l) => { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(x, y, 0); b.position.y = -l; a.add(b); hips.add(a); return [a, b]; }; this.legs = [limb(.085, -.02, .44), limb(-.085, -.02, .44)]; this.arms = [limb(.193, .475, .29), limb(-.193, .475, .29)];
+    this.x = this.z = this.y = this.yaw = this.ph = this.v = 0; this.setLook(look);
   }
-  step(dt, mx, my, camYaw, run, solids) {
-    const l = Math.min(1, Math.hypot(mx, my)), tv = l * (run ? 5.4 : 3.1); this.v = lerp(this.v, tv, clamp(dt * 9, 0, 1));
-    if (l > .08) { const a = camYaw + Math.atan2(-mx, my); let d = (a - this.yaw) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.yaw += d * clamp(dt * 10, 0, 1); }
+  setLook(look) { this.fig?.free(); this.fig = dressUp(this, look); this.lk = JSON.stringify(this.fig.look); }
+  step(dt, mx, my, camYaw, run, solids, own) { // own: Blickrichtung der Figur gilt, seitlich dreht, zurück geht rückwärts
+    const l = Math.min(1, Math.hypot(mx, my)), top = run ? 5.4 : 3.1, tv = !own ? l * top : Math.abs(my) < .14 ? 0 : my > 0 ? my * top : my * 2; this.v = lerp(this.v, tv, clamp(dt * 9, 0, 1));
+    if (own) { if (Math.abs(mx) > .08) this.yaw -= Math.sign(mx) * Math.abs(mx) ** 1.4 * 2.5 * dt; } else if (l > .08) { const a = camYaw + Math.atan2(-mx, my); let d = (a - this.yaw) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.yaw += d * clamp(dt * 10, 0, 1); }
     const ox = this.x, oz = this.z; this.x += Math.sin(this.yaw) * this.v * dt; this.z += Math.cos(this.yaw) * this.v * dt; const R = .34;
     for (const b of boxesAt(this.x, this.z)) { const c = Math.cos(b.r), s = Math.sin(b.r), dx = this.x - b.x, dz = this.z - b.z, u = c * dx - s * dz, v = s * dx + c * dz, hu = b.w / 2 + R, hv = b.d / 2 + R; if (Math.abs(u) < hu && Math.abs(v) < hv) { let nu = u, nv = v; if (hu - Math.abs(u) < hv - Math.abs(v)) nu = Math.sign(u) * hu; else nv = Math.sign(v) * hv; this.x = b.x + c * nu + s * nv; this.z = b.z - s * nu + c * nv; } }
     for (const q of solids) { const dx = this.x - q.x, dz = this.z - q.z; if (Math.abs(dx) + Math.abs(dz) > 9) continue; const s = Math.sin(q.yaw), c = Math.cos(q.yaw), v = dx * s + dz * c, u = dx * c - dz * s, hu = 1.02 + R * .5, hv = (q.hl || 1.3) + 1.05; if (Math.abs(u) < hu && Math.abs(v) < hv) { let nu = u, nv = v; if (hu - Math.abs(u) < hv - Math.abs(v)) nu = Math.sign(u || 1) * hu; else nv = Math.sign(v) * hv; this.x = q.x + c * nu + s * nv; this.z = q.z - s * nu + c * nv; } }
@@ -26,7 +23,7 @@ export class Person {
     this.y = lerp(this.y, ground(this.x, this.z).y + (this.onWalk() ? .11 : 0), clamp(dt * 14, 0, 1)); this.ph += this.v * dt * 2.35; this.anim();
   }
   onWalk() { const g = ground(this.x, this.z); return g.d > .1 && g.d < 2.4 && cityAt(this.x, this.z).d < cityAt(this.x, this.z).c.r; }
-  anim() { const k = clamp(this.v / 3.1, 0, 1.5), s = Math.sin(this.ph), a = .55 * k; this.legs[0][0].rotation.x = -s * a; this.legs[1][0].rotation.x = s * a; this.legs[0][1].rotation.x = Math.max(0, Math.cos(this.ph)) * .95 * k + .04; this.legs[1][1].rotation.x = Math.max(0, -Math.cos(this.ph)) * .95 * k + .04; this.arms[0][0].rotation.set(s * a * .8, 0, .09); this.arms[1][0].rotation.set(-s * a * .8, 0, -.09); this.arms[0][1].rotation.x = this.arms[1][1].rotation.x = -.25 - .5 * k * .6; this.hips.position.y = .93 + Math.abs(Math.cos(this.ph)) * .035 * k; this.hips.rotation.x = .05 * k; this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.yaw; }
+  anim() { const k = clamp(Math.abs(this.v) / 3.1, 0, 1.5), s = Math.sin(this.ph), a = .55 * k; this.legs[0][0].rotation.x = -s * a; this.legs[1][0].rotation.x = s * a; this.legs[0][1].rotation.x = Math.max(0, Math.cos(this.ph)) * .95 * k + .04; this.legs[1][1].rotation.x = Math.max(0, -Math.cos(this.ph)) * .95 * k + .04; this.arms[0][0].rotation.set(s * a * .8, 0, .11); this.arms[1][0].rotation.set(-s * a * .8, 0, -.11); this.arms[0][1].rotation.x = this.arms[1][1].rotation.x = -.25 - .5 * k * .6; this.hips.position.y = .93 + Math.abs(Math.cos(this.ph)) * .035 * k; this.hips.rotation.set(.05 * k, s * .07 * k, 0); this.head.rotation.set(-.04 * k, -s * .06 * k, 0); this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.yaw; }
 }
 export function sit(q, helm) { // sitzende Haltung im Boot
   q.hips.rotation.x = -.06; for (const l of q.legs) { l[0].rotation.set(-1.42, 0, 0); l[1].rotation.x = 1.15; } q.arms.forEach((a, i) => { a[0].rotation.set(helm ? -.95 : -.35, 0, (i ? -1 : 1) * .1); a[1].rotation.x = helm ? -.55 : -.75; }); q.hips.position.y = .93; q.root.rotation.set(0, 0, 0); return q; }

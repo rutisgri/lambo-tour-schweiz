@@ -1,6 +1,6 @@
 // Häuser-Baukasten, Ortschaften, Wahrzeichen
 import * as THREE from 'three';
-import { W, roads, roadDist, height, natH, lakeAt, ground, cityAt, nearestRoad, roadPos, forest, airAt } from './world.js';
+import { W, roads, roadDist, height, natH, lakeAt, ground, cityAt, nearestRoad, roadPos, forest, airAt, pierAt } from './world.js';
 import { Geo, rng, pick, clamp, smooth, noise, hash } from './util.js';
 import { CELL as C, cellUV } from './textures.js';
 
@@ -112,7 +112,7 @@ export const boxesAt = (x, z) => boxes.get(key(x, z)) || [];
 export function overlaps(o, gap) { const r = Math.hypot(o.w, o.d) / 2 + gap; for (let a = Math.floor((o.x - r) / BG); a <= Math.floor((o.x + r) / BG); a++) for (let b = Math.floor((o.z - r) / BG); b <= Math.floor((o.z + r) / BG); b++) for (const q of boxes.get(a * 4096 + b) || []) if (sat(o, q, gap)) return true; return false; }
 function sat(a, b, gap) { const dx = b.x - a.x, dz = b.z - a.z; for (const [p, q] of [[a, b], [b, a]]) { const c = Math.cos(p.r), s = Math.sin(p.r); for (const [ux, uz, h] of [[c, -s, p.w / 2], [s, c, p.d / 2]]) { const qc = Math.cos(q.r), qs = Math.sin(q.r), e = Math.abs(ux * qc - uz * qs) * q.w / 2 + Math.abs(ux * qs + uz * qc) * q.d / 2; if (Math.abs(dx * ux + dz * uz) > h + e + gap - .05) return false; } } return true; }
 function clearOfRoads(o, m) { const c = Math.cos(o.r), s = Math.sin(o.r), n = Math.ceil(o.w / 5), k = Math.ceil(o.d / 5); for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) { const a = (i / n - .5) * o.w, b = (j / k - .5) * o.d; if (roadDist(o.x + c * a + s * b, o.z - s * a + c * b) < m) return false; } return true; }
-function fits(o, gap = 0, clear = 1.4, lakeM = true) { const c = Math.cos(o.r), s = Math.sin(o.r); for (const u of [-.5, -.17, .17, .5]) for (const v of [-.5, 0, .5]) { const a = u * o.w, b = v * o.d, x = o.x + c * a + s * b, z = o.z - s * a + c * b; if (roadDist(x, z) < clear || airAt(x, z, 8)) return false; if (lakeM && lakeAt(x, z) != null) return false; } return !overlaps(o, gap); }
+function fits(o, gap = 0, clear = 1.4, lakeM = true) { const c = Math.cos(o.r), s = Math.sin(o.r); for (const u of [-.5, -.17, .17, .5]) for (const v of [-.5, 0, .5]) { const a = u * o.w, b = v * o.d, x = o.x + c * a + s * b, z = o.z - s * a + c * b; if (roadDist(x, z) < clear || airAt(x, z, 8) || pierAt(x, z, 7)) return false; if (lakeM && lakeAt(x, z) != null) return false; } return !overlaps(o, gap); }
 
 const STY = { nord: { near: ['nA', 'nB', 'nC', 'nF', 'nA', 'nB'], out: ['mA', 'nC', 'mA', 'mB'] }, bern: { near: ['bA', 'bB', 'bA'], out: ['nC', 'mA', 'nA'] }, west: { near: ['wA', 'wB', 'wA', 'sB'], out: ['mA', 'wB', 'mB'] }, sued: { near: ['sA', 'sB', 'sA'], out: ['sB', 'mA', 'sA'] }, chalet: { near: ['cA', 'cC', 'cB', 'cA'], out: ['cB', 'cA', 'stadel'] } };
 export function buildCities(scene, mat, items) {
@@ -122,7 +122,7 @@ export function buildCities(scene, mat, items) {
   for (const [cn, id, mode] of PLACE) {
     const c = W.cities.find(q => q.n === cn), L = LM[id] ? LM[id]() : { g: H.kirche.near, w: 9, d: 24, h: 30 }; let best = null, bs = 1e9;
     for (let d = mode === 1 ? c.r * .62 : 34; d < c.r * (mode === 2 ? 1.6 : 1.05); d += 6) for (let a = 0; a < 40; a++) for (const e of mode === 2 ? [0, 1] : [0]) { const t = a / 40 * 6.283, x = c.x + Math.sin(t) * d, z = c.z + Math.cos(t) * d; let r = t + Math.PI + e * Math.PI / 2;
-      if (mode === 2) { const o = { x, z, r, w: L.w, d: L.d }; const ls = lakeAt(x, z); if (ls == null) continue; let ok = 0, rd = 1e9; const co = Math.cos(r), si = Math.sin(r); for (const u of [-.5, -.25, 0, .25, .5]) { const px = x + co * u * L.w, pz = z - si * u * L.w; ok += lakeAt(px, pz) != null; rd = Math.min(rd, roadDist(px, pz)); } if (ok < 4 || rd < 14) continue; const sc = Math.min(rd, 60) + d * .5; if (sc < bs) { bs = sc; best = { ...o, y: ls + (id === 'kapell' ? .2 : 1) }; } continue; }
+      if (mode === 2) { const o = { x, z, r, w: L.w, d: L.d }; const ls = lakeAt(x, z); if (ls == null) continue; let ok = 0, rd = 1e9; const co = Math.cos(r), si = Math.sin(r); for (const u of [-.5, -.25, 0, .25, .5]) { const px = x + co * u * L.w, pz = z - si * u * L.w; ok += lakeAt(px, pz) != null; rd = Math.min(rd, roadDist(px, pz)); if (pierAt(px, pz, 32)) rd = 0; } if (ok < 4 || rd < 14) continue; const sc = Math.min(rd, 60) + d * .5; if (sc < bs) { bs = sc; best = { ...o, y: ls + (id === 'kapell' ? .2 : 1) }; } continue; }
       const nr = nearestRoad(x, z); if (nr) { const o2 = {}; roadPos(nr.r, nr.s, 0, o2); r = Math.atan2(o2.x - x, o2.z - z); } const o = { x, z, r, w: L.w, d: L.d }; if (d < bs && fits(o, 1, 2.4) && clearOfRoads(o, 2.4)) { bs = d; best = o; } }
     if (!best) { console.warn('kein Platz', cn, id); continue; }
     best.y ??= yFor(best); const m = new THREE.Mesh(L.g.build(), mat); m.position.set(best.x, best.y, best.z); m.rotation.y = best.r; m.castShadow = m.receiveShadow = true; m.userData.far = 3200; (scene.userData.props ||= []).push(m); addBox({ ...best, h: L.h }); (scene.userData.landmarks ||= []).push({ id, city: cn, ...best });
