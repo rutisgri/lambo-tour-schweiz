@@ -84,3 +84,4 @@ body.air.keys #walk{display:none}
 #cop{position:absolute;left:calc(160px + env(safe-area-inset-left));top:74px;padding:6px 13px;border-radius:11px;background:var(--glass);border-left:6px solid #aaa;font-variant-numeric:tabular-nums}#cop.p{border-color:#3d8bff}#cop.r{border-color:#ff8a00}#cop b{display:block;font-size:22px;line-height:1.15}#cop span{font-size:16px}
 .hunt #toast{top:140px}@media(max-height:460px){#cop{left:calc(130px + env(safe-area-inset-left));top:66px}#cop b{font-size:18px}#cop span{font-size:14px}.hunt #toast{top:122px;font-size:16px}}
 .boat #bHand{display:none}
+#ver{position:absolute;top:calc(20px + env(safe-area-inset-top));right:calc(24px + env(safe-area-inset-right));padding:5px 12px;border-radius:9px;background:rgba(8,11,16,.6);font-size:16px;font-weight:600}@media(orientation:portrait){#ver{position:static;align-self:flex-start;margin-bottom:-6px}}
