@@ -9,6 +9,7 @@
 - Zwölf Rennstrecken im Massstab 1:1 mit Rennen gegen bis zu sieben Computergegner: Nürburgring GP, Nordschleife, Spa-Francorchamps, Monza, Silverstone, Hockenheimring, Red Bull Ring, Imola, Barcelona, Zandvoort, Interlagos und Austin. Runden, Zahl und Stärke der Gegner sind wählbar, ohne Gegner ist freies Training auf Zeit möglich.
 - Zusammen im WLAN: Bis zu vier Handys fahren Rennen gegeneinander oder frei durch die Schweiz. Ein Handy eröffnet das Spiel, die anderen finden es im gleichen WLAN oder am Hotspot. Kein Server, kein Internet.
 - Fliegen: fünf Flughäfen (Zürich, Genf, Basel, Bern, St. Gallen) mit Pilatus PC-24, F/A-18 Hornet und Helikopter H125, dazu Helikopterplätze in Lugano, Zermatt, St. Moritz und Interlaken. Einsteigen, abheben, landen und mit Auto, Jet oder Helikopter weiter, auch im WLAN-Spiel.
+- Schnellboote: An den Bootsstegen der Seen liegen zwei Modelle. Über die Karte zum Steg reisen, einsteigen, über den See fahren und an einem Steg oder am Ufer aussteigen. Auch mit Beifahrer und bei Räuber und Polizist.
 - Zu zweit unterwegs: Im WLAN-Spiel kann ein Mitspieler als Beifahrer ins gleiche Auto oder Fluggerät steigen. In der Luft können beide mit dem Fallschirm abspringen; springt der Pilot, übernimmt der Beifahrer.
 - Räuber und Polizist (WLAN-Spiel, wahlweise): Die Räuber fliehen mit der Beute, die Polizei fängt sie durch Berühren, bevor die Zeit abläuft.
 - Kameras: hinten, weit oben, Cockpit, Haube oder Nase.
@@ -42,6 +43,7 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/roadmesh.js`, `src/city.js`, `src/flora.js` | Strassen, Häuser und Wahrzeichen, Wälder |
 | `src/vehicle.js`, `src/actors.js`, `src/audio.js` | Fahrphysik, Figur und Verkehr, Klang |
 | `src/airport.js`, `src/aircraft.js`, `src/flight.js` | Flughäfen, Jets und Helikopter, Flugphysik |
+| `src/boat.js`, `tools/piers.mjs` | Schnellboote, Stege, Kielwasser |
 | `src/chute.js`, `src/cops.js` | Fallschirm, Räuber und Polizist |
 | `src/track.js`, `src/race.js`, `src/line.js` | Rennstrecke, Rennablauf und Gegner, Ideallinie |
 | `src/net.js`, `src/mates.js`, `android/.../Lan.java` | Spiel im WLAN: Ablauf, Mitspieler, Verbindung (TCP 47821, Suche UDP 47822) |
