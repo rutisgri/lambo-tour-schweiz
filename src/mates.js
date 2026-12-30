@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TR } from './world.js';
 import { CARS, buildCar } from './cars.js';
 import { Vehicle } from './vehicle.js';
+import { chutePose } from './chute.js';
 import { Person } from './actors.js';
 import { addLod } from './race.js';
 import { unpack } from './net.js';
@@ -18,11 +19,12 @@ export class Mates {
     for (const id of [...this.m.keys()]) if (!this.net.players.has(id)) this.drop(id);
     for (const p of this.net.others) { let e = this.m.get(p.id); const s = p.w === '' && p.mot.age < 6000 ? p.mot.sample() : null; if (!s) { if (e) e.car.root.visible = e.person.root.visible = e.tag.visible = false; continue; }
       if (!e || e.id !== p.car || e.color !== p.color) { this.drop(p.id); const car = addLod(buildCar(CARS.find(c => c.id === p.car), p.color)), col = COL[p.id % COL.length]; e = { id: p.car, color: p.color, car, v: new Vehicle(car, s[0], s[2], s[3]), person: new Person(), tag: nameTag(p.name, col), col }; e.person.root.visible = false; this.scene.add(car.root, e.person.root, e.tag); this.m.set(p.id, e); }
-      const d = Math.hypot(s[0] - cam.x, s[2] - cam.z); e.name = p.name;
-      const a = this.craft[p.craft]; if (a) { e.car.root.visible = e.person.root.visible = false; Object.assign(a, { x: s[0], y: s[1], z: s[2], yaw: s[3], pitch: s[6], roll: s[7], pw: s[8] / 1000, air: s[10], by: p.id, seen: performance.now() }); e.at = { x: s[0], z: s[2] }; placeTag(e.tag, a.x, a.y + a.def.top, a.z, cam); e.tag.visible = d < 2500; continue; }
+      const d = Math.hypot(s[0] - cam.x, s[2] - cam.z); e.name = p.name; e.sp = s[4];
+      if (p.ride >= 0) { e.car.root.visible = e.person.root.visible = false; e.at = null; const by = this.craft[this.net.players.get(p.ride)?.craft]; placeTag(e.tag, s[0], s[1] + (by ? by.def.top : 1.6) + Math.max(.5, d * .045), s[2], cam); if (p.ride === this.net.id) e.tag.visible = false; continue; }
+      const a = this.craft[p.craft]; if (a) { if (a.by !== p.id) { a.next = null; a.free = 0; } e.car.root.visible = e.person.root.visible = false; Object.assign(a, { x: s[0], y: s[1], z: s[2], yaw: s[3], pitch: s[6], roll: s[7], pw: s[8] / 1000, air: s[10], v: s[4], by: p.id, seen: performance.now() }); e.at = { x: s[0], z: s[2] }; placeTag(e.tag, a.x, a.y + a.def.top, a.z, cam); e.tag.visible = d < 2500; continue; }
       const v = e.v; unpack(v, s); e.at = p.foot ? { x: p.foot[0], z: p.foot[2], yaw: p.foot[3] } : v; v.pose(); v.spin(dt); e.car.root.visible = d < 1100 && p.craft !== -2; e.car.far(d > 42); e.car.inner.visible = d < 24; e.car.mats.tail.emissiveIntensity = v.brk ? 4 : night > .1 ? 1.4 : .6; e.car.mats.drl.emissiveIntensity = p.foot ? .15 : night > .1 ? 3 : 1.3; if (p.craft !== -2) { this.solids.push(v); this.cars.push(v); }
-      const q = e.person, f = p.foot; q.root.visible = !!f && d < 400; if (f) { const k = clamp(dt * 10, 0, 1), jump = Math.hypot(q.x - f[0], q.z - f[2]) > 6; q.x = jump ? f[0] : lerp(q.x, f[0], k); q.y = jump ? f[1] : lerp(q.y, f[1], k); q.z = jump ? f[2] : lerp(q.z, f[2], k); let a = (f[3] - q.yaw) % 6.2832; if (a > Math.PI) a -= 6.2832; if (a < -Math.PI) a += 6.2832; q.yaw += a * k; q.v = f[4]; q.ph += q.v * dt * 2.35; q.anim(); this.solids.push({ x: q.x, z: q.z, yaw: 0, hl: .3 }); }
-      f ? placeTag(e.tag, q.x, q.y + 2.05, q.z, cam) : placeTag(e.tag, v.x, v.y + 1.6, v.z, cam); }
+      const q = e.person, f = p.foot; const df = f ? Math.hypot(f[0] - cam.x, f[2] - cam.z) : 0; q.root.visible = !!f && df < (f[5] ? 1500 : 400); if (f) { const k = clamp(dt * 10, 0, 1), jump = Math.hypot(q.x - f[0], q.z - f[2]) > (f[5] ? 30 : 6); q.x = jump ? f[0] : lerp(q.x, f[0], k); q.y = jump ? f[1] : lerp(q.y, f[1], k); q.z = jump ? f[2] : lerp(q.z, f[2], k); let a = (f[3] - q.yaw) % 6.2832; if (a > Math.PI) a -= 6.2832; if (a < -Math.PI) a += 6.2832; q.yaw += a * k; q.v = f[4]; q.ph += q.v * dt * 2.35; q.anim(); chutePose(q, f[5] || 0, dt); if (!f[5]) this.solids.push({ x: q.x, z: q.z, yaw: 0, hl: .3 }); }
+      f ? placeTag(e.tag, q.x, q.y + (f[5] === 2 ? 7.8 : 2.05), q.z, cam) : placeTag(e.tag, v.x, v.y + 1.6, v.z, cam); }
   }
-  get dots() { return [...this.m.values()].filter(e => e.at && e.car.root).map(e => ({ x: e.at.x, z: e.at.z, mc: e.col, name: e.name })); }
+  get dots() { return [...this.m].filter(([, e]) => e.at && e.car.root).map(([id, e]) => ({ id, x: e.at.x, z: e.at.z, mc: e.col, name: e.name })); }
 }

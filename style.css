@@ -78,3 +78,8 @@ body.air:not(.foot) #walk{display:block}
 body.air.keys #walk{display:none}
 #bRwy{position:absolute;right:calc(14px + env(safe-area-inset-right));top:142px;height:50px;padding:0 20px;border-radius:14px;background:var(--glass);font-size:17px}
 @media(max-height:460px){.air #speed{width:172px;height:123px}.air #bBrake{height:112px}}
+.ride #drive,.ride #walk,.ride #bHorn{display:none!important}
+.chute #drive{display:none}body.chute:not(.foot) #walk{display:block}.chute #bRun,.chute #bHorn,body.chute.keys #walk{display:none!important}.chute #speed{width:200px;height:143px}@media(max-height:460px){.chute #speed{width:172px;height:123px}}
+/* Räuber und Polizist */
+#cop{position:absolute;left:calc(160px + env(safe-area-inset-left));top:74px;padding:6px 13px;border-radius:11px;background:var(--glass);border-left:6px solid #aaa;font-variant-numeric:tabular-nums}#cop.p{border-color:#3d8bff}#cop.r{border-color:#ff8a00}#cop b{display:block;font-size:22px;line-height:1.15}#cop span{font-size:16px}
+.hunt #toast{top:140px}@media(max-height:460px){#cop{left:calc(130px + env(safe-area-inset-left));top:66px}#cop b{font-size:18px}#cop span{font-size:14px}.hunt #toast{top:122px;font-size:16px}}
