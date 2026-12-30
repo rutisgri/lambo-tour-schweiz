@@ -1,8 +1,9 @@
 // Fahrzeugmodelle (eigene Modellierung). Masse in Metern, z nach vorne, x>0 = modellierte Hälfte.
 import * as THREE from 'three';
 import { Body, circle } from './carbody.js';
+import { sf90, f40, veyron, chiron } from './cars2.js';
 
-const line = (k, c) => ({ k, c });
+export function line(k, c) { return { k, c }; }
 
 /* ---------- Huracán-Plattform ---------- */
 function huracanLines(o = {}) {
@@ -18,11 +19,11 @@ function huracanLines(o = {}) {
 }
 const FRONTWS = [[0, 1.0], [.58, .9], [.625, .8], [.6, .5], [.525, -.04], [.5, -.1], [0, -.17]]; // Frontscheibe von oben (x,z)
 
-function finishCabin(b, c) {
+export function finishCabin(b, c) {
   const all = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5'];
   b.lining(c.lin?.[0] ?? 1.02, c.lin?.[1] ?? -.72, ['b0', 'b1', 'b3', 'b4', 'b2']);
 }
-function arches(b, d) {
+export function arches(b, d) {
   const w = ['b2', 'b3', 'b4', 'b5', 'front', 'rear'];
   for (const [z, r] of [[d.wb[0], d.rf + .045], [d.wb[1], d.rr + .045]]) {
     b.cut({ proj: 'side', poly: circle(z, d.ry ?? .35, r, 44), mat: null, depth: .34, on: w, dir: 'side', wall: 'liner' });
@@ -30,14 +31,14 @@ function arches(b, d) {
     b.solid(() => { const a = circle(z, .35, r + .02, 24); for (let i = 0; i < 24; i++) b.tri([.6, .35, z], [.6, a[i][1], a[i][0]], [.6, a[(i + 1) % 24][1], a[(i + 1) % 24][0]], 'liner', 'part'); });
   }
 }
-function floor(b, z0, z1, w, y = .12) { b.solid(() => { b._box(w / 2, y + .02, (z0 + z1) / 2, w, .03, z0 - z1, 'liner'); }); }
-function mirrorPod(b, z, y, x, mat = 'paint') {
+export function floor(b, z0, z1, w, y = .12) { b.solid(() => { b._box(w / 2, y + .02, (z0 + z1) / 2, w, .03, z0 - z1, 'liner'); }); }
+export function mirrorPod(b, z, y, x, mat = 'paint') {
   b.tube([[x - .02, y - .06, z + .02], [x + .06, y, z + .04], [x + .1, y + .025, z + .03]], [.022, .018, .03], 'black', 6);
   b.prism('top', [[x + .03, z - .03], [x + .05, z + .075], [x + .13, z + .11], [x + .23, z + .06], [x + .245, z - .02]], y, y + .125, mat, .86);
   b.prism('top', [[x + .045, z - .036], [x + .235, z - .026], [x + .235, z - .03], [x + .045, z - .04]], y + .012, y + .11, 'mirror', .95);
 }
 function yLight(b, on, pts, w = .022) { for (const p of pts) b.seam('front', p, on, w, 'drl', ['headlight', 'black', 'paint', 'accent', 'carbon']); }
-function exhaust(b, x, y, z, r, hex) { b.lathe([[r, 0], [r, .12], [r * .82, .12], [r * .82, .01]].map(q => [q[0], -q[1]]), [x, y, z], 'z', 'chrome', hex ? 6 : 18); b.lathe([[0, -.03], [r * .84, -.03]], [x, y, z], 'z', 'black', hex ? 6 : 18); }
+export function exhaust(b, x, y, z, r, hex) { b.lathe([[r, 0], [r, .12], [r * .82, .12], [r * .82, .01]].map(q => [q[0], -q[1]]), [x, y, z], 'z', 'chrome', hex ? 6 : 18); b.lathe([[0, -.03], [r * .84, -.03]], [x, y, z], 'z', 'black', hex ? 6 : 18); }
 
 /* ---------- Innenraum ---------- */
 export function interior(o) {
@@ -88,7 +89,7 @@ export function wheel(r, w, style = 0) {
   b.lathe([[R - .005, -h + .02], [R + .01, -h], [r - .02, -h + .006], [r - .004, -h + .03], [r, -h * .5], [r, h * .5], [r - .004, h - .03], [r - .02, h - .006], [R + .01, h], [R - .005, h - .02]], [0, 0, 0], 'x', 'tire', 40);
   for (let i = -1; i <= 1; i++) b.lathe([[r + .0006, i * w * .2 - .005], [r + .0006, i * w * .2 + .005]], [0, 0, 0], 'x', 'black', 40);
   b.lathe([[R + .012, h - .004], [R, h - .002], [R - .018, h - .02], [R - .03, h - .06], [R - .035, -h + .02]], [0, 0, 0], 'x', 'rim', 40);
-  const n = style === 1 ? 7 : style === 2 ? 5 : 5;
+  const n = style === 1 ? 7 : style === 4 ? 6 : style === 2 ? 5 : 5;
   const spoke = (a0, r0, a1, r1, w0, w1, x0, x1, mat = 'rim') => {
     const p = (a, q, off) => [Math.cos(a) * q - Math.sin(a) * off, Math.sin(a) * q + Math.cos(a) * off];
     const A = p(a0, r0, -w0), B = p(a0, r0, w0), C = p(a1, r1, w1), D = p(a1, r1, -w1), t = .028;
@@ -101,6 +102,10 @@ export function wheel(r, w, style = 0) {
     else if (style === 2) { // Telefonfelge / Countach
       spoke(a, .03, a, R - .012, .055, .05, h - .03, h - .016); b.lathe([[.036, 0], [.026, -.012]], [h - .012, Math.cos(a) * R * .66, Math.sin(a) * R * .66], 'x', 'black', 12);
       spoke(a + s, .03, a + s, R - .012, .03, .1, h - .05, h - .035);
+    } else if (style === 3) { // Fünfstern
+      spoke(a, .03, a, R - .012, .036, .062, h - .055, h - .014); 
+    } else if (style === 4) { // Vielspeichen, paarweise
+      for (const k of [-.19, .19]) spoke(a + k * .7, .04, a + k * 1.25, R - .012, .015, .021, h - .05, h - .012); spoke(a + s, .04, a + s, R - .012, .016, .024, h - .055, h - .016);
     } else { // Y-Speichen
       spoke(a, .03, a, R * .55, .03, .021, h - .05, h - .028); spoke(a, R * .5, a + s * .55, R - .01, .02, .014, h - .03, h - .01); spoke(a, R * .5, a - s * .55, R - .01, .02, .014, h - .03, h - .01);
       spoke(a + s, .05, a + s * 1.0, R * .5, .012, .01, h - .06, h - .05);
@@ -405,6 +410,10 @@ export const CARS = [
   { id: 'countach', name: 'Countach LPI 800-4', make: countach, paint: '#f1f1ee', accent: '#111', rim: '#d4d5d6', cal: '#222', trim: '#a01818', ps: 814, cyl: 12, top: 355, kg: 1595, acc: 2.8, grip: 1.1, gears: 7, rpm: 8700, colors: ['#f1f1ee', '#b80f16', '#f0c000'] },
   { id: 'temerario', name: 'Temerario', make: temerario, paint: '#f3c300', accent: '#111', rim: '#2a2b2e', cal: '#111', trim: '#f3c300', ps: 920, cyl: 8, top: 343, kg: 1690, acc: 2.7, grip: 1.15, gears: 8, rpm: 10000, colors: ['#f3c300', '#1c6b52', '#1a50a8', '#b50f18'] },
   { id: 'urus', name: 'Urus Performante', make: urus, paint: '#2b2f36', accent: '#111', rim: '#1d1e20', cal: '#e0b400', trim: '#e0b400', ps: 666, cyl: 8, top: 306, kg: 2150, acc: 3.3, grip: 1.0, gears: 8, rpm: 6800, colors: ['#f2c200', '#2b2f36', '#dcdcda', '#8a1015'] },
+  { id: 'sf90', name: 'Ferrari SF90 Stradale', make: sf90, paint: '#c80a10', accent: '#111', rim: '#26272a', cal: '#e8c000', trim: '#b01014', ps: 1000, cyl: 8, top: 340, kg: 1670, acc: 2.5, grip: 1.16, gears: 8, rpm: 8000, colors: ['#c80a10', '#f0c400', '#e9e9e7', '#1b2f6b'] },
+  { id: 'f40', name: 'Ferrari F40', make: f40, paint: '#cc0c0c', accent: '#111', rim: '#c9cacc', cal: '#333', trim: '#a01414', ps: 478, cyl: 8, top: 324, kg: 1255, acc: 4.1, grip: 1.05, gears: 5, rpm: 7750, colors: ['#cc0c0c'] },
+  { id: 'chiron', name: 'Bugatti Chiron', make: chiron, paint: '#2f7fd0', accent: '#0c1a38', rim: '#33363b', cal: '#2f7fd0', trim: '#2f7fd0', ps: 1500, cyl: 16, eng: 'W16', top: 420, kg: 1996, acc: 2.4, grip: 1.12, gears: 7, rpm: 6700, colors: ['#2f7fd0', '#c9ccd0', '#a81218', '#d9dad8'] },
+  { id: 'veyron', name: 'Bugatti Veyron 16.4', make: veyron, paint: '#b3131a', accent: '#101113', rim: '#d0d2d5', cal: '#222', trim: '#8a4a22', ps: 1001, cyl: 16, eng: 'W16', top: 407, kg: 1888, acc: 2.5, grip: 1.08, gears: 7, rpm: 6500, colors: ['#b3131a', '#1c4fa0', '#c8cbd0', '#e07a10'] },
 ];
 
 /* ---------- Materialien + Zusammenbau ---------- */
@@ -417,12 +426,12 @@ export function sharedMats() {
     black: S('#0b0c0d', .35, .2), gap: S('#030303', .9, 0), grille: S('#070708', .7, .3, { side: 2 }), carbon: S('#15171a', .32, .35), liner: S('#050505', 1, 0, { side: 2 }),
     glass: new THREE.MeshPhysicalMaterial({ color: '#0a0f12', roughness: .02, metalness: 0, transparent: true, opacity: .62, envMapIntensity: 1.6, side: 0, depthWrite: false }),
     headlight: new THREE.MeshPhysicalMaterial({ color: '#15181c', roughness: .12, metalness: .6, clearcoat: 1, clearcoatRoughness: .02 }),
-    chrome: S('#c9ccd0', .16, 1), mirror: S('#dfe6ee', .02, 1), interior: S('#17181a', .82, 0), seat: S('#222326', .93, 0), red: S('#c01010', .4, 0),
+    chrome: S('#c9ccd0', .16, 1), yellow: S('#f2c800', .4, .1), mirror: S('#dfe6ee', .02, 1), interior: S('#17181a', .82, 0), seat: S('#222326', .93, 0), red: S('#c01010', .4, 0),
     tire: S('#141414', .9, 0, { side: 2 }), disc: S('#8d8f92', .35, .9, { side: 2 }),
   };
 }
 // matte Nebenmaterialien zu einem Mesh mit Eckenfarben zusammenfassen (weniger Zeichenaufrufe)
-const MIX = { black: '#0b0c0d', gap: '#030303', grille: '#070708', carbon: '#15171a', liner: '#050505', interior: '#17181a', seat: '#222326', red: '#c01010', screen2: '#0b0c0d', tire: '#141414', disc: '#77797c' };
+const MIX = { black: '#0b0c0d', gap: '#030303', grille: '#070708', carbon: '#15171a', liner: '#050505', interior: '#17181a', seat: '#222326', red: '#c01010', yellow: '#f2c800', screen2: '#0b0c0d', tire: '#141414', disc: '#77797c' };
 export function compact(g) {
   const keys = Object.keys(g).filter(k => MIX[k]); if (keys.length < 2) return g; let n = 0; for (const k of keys) n += g[k].attributes.position.count; const p = new Float32Array(n * 3), q = new Float32Array(n * 3), c = new Float32Array(n * 3), col = new THREE.Color(); let o = 0;
   for (const k of keys) { p.set(g[k].attributes.position.array, o); q.set(g[k].attributes.normal.array, o); col.set(MIX[k]); for (let i = o; i < o + g[k].attributes.position.count * 3; i += 3) { c[i] = col.r; c[i + 1] = col.g; c[i + 2] = col.b; } o += g[k].attributes.position.count * 3; g[k].dispose(); delete g[k]; }

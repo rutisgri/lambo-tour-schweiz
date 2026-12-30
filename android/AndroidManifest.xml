@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ch.lambotour.schweiz" android:versionCode="3" android:versionName="1.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ch.lambotour.schweiz" android:versionCode="4" android:versionName="1.3">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
   <application android:label="Lambo Tour Schweiz" android:icon="@mipmap/icon" android:hardwareAccelerated="true" android:isGame="true" android:allowBackup="true" android:theme="@style/Game">

@@ -2,10 +2,10 @@
 
 **Download für Android (ab 8.0):** [neueste APK](https://github.com/rutisgri/lambo-tour-schweiz/releases/latest)
 
-3D-Fahrspiel für Android und Browser: Mit dem Huracán STO durch eine verkleinerte Schweiz fahren, aussteigen und in andere am Strassenrand parkierte Lamborghini einsteigen.
+3D-Fahrspiel für Android und Browser: Mit dem Huracán STO durch eine verkleinerte Schweiz fahren, aussteigen und in andere am Strassenrand parkierte Lamborghini, Ferrari und Bugatti einsteigen.
 
 - 19 Orte von Genf bis St. Moritz, rund 90 km Strassen, Pässe, Seen, Viadukte und Lawinengalerien. Das Gelände beruht auf einem echten Höhenmodell (Massstab etwa 1:30, Höhen etwa 1:14).
-- Sechs Autos: Huracán STO, Revuelto, Aventador SVJ, Countach LPI 800-4, Temerario, Urus Performante.
+- Zehn Autos: Lamborghini Huracán STO, Revuelto, Aventador SVJ, Countach LPI 800-4, Temerario, Urus Performante, Ferrari SF90 Stradale und F40, Bugatti Chiron und Veyron 16.4.
 - Kameras: hinten, weit oben, Cockpit, Haube.
 
 ## Im Browser starten
@@ -42,4 +42,4 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 ## Daten und Rechte
 
 Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/AWS, u. a. SRTM und EU-DEM). Seen und Grenze: Natural Earth. 3D-Engine: three.js (MIT).
-Inoffizielles Fanprojekt, nicht mit Automobili Lamborghini verbunden. Lamborghini und die Modellnamen sind Marken ihrer Inhaber.
+Inoffizielles Fanprojekt, nicht mit Automobili Lamborghini, Ferrari oder Bugatti verbunden. Lamborghini, Ferrari, Bugatti und die Modellnamen sind Marken ihrer Inhaber.
