@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><color name="blau">#ff0f4fa8</color><style name="Game" parent="android:Theme.Material.NoActionBar.Fullscreen"><item name="android:windowBackground">@color/blau</item></style></resources>

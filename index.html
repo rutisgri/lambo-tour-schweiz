@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lambo Tour Schweiz</title>
+<meta name="claude:search" content="3D-Fahrspiel: Mit einem Huracán STO durch eine verkleinerte Schweiz fahren, unterwegs aussteigen und in andere am Strassenrand parkierte Sportwagen einsteigen. Freie Fahrt durch Städte, Alpenpässe und an Seen, Kamera hinter dem Auto oder im Cockpit, Steuerung per Touch oder Tastatur. Open-World-Rennspiel, Driving Simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <canvas id="mini" width="300" height="300" aria-label="Karte öffnen"></canvas>
+  <div id="place"><b></b><span></span></div>
+  <div id="speed"><canvas id="dial" width="420" height="300"></canvas></div>
+  <div id="top">
+    <button id="bMenu" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button id="bCam" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/></svg><i id="camName">Hinten</i></button>
+    <button id="bHorn" aria-label="Hupe"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l7 5V5L8 10z"/><path d="M18 9a4 4 0 0 1 0 6"/></svg></button>
+  </div>
+  <button id="bUse"><svg viewBox="0 0 24 24"><path d="M6 21V4l9-1v18zM15 21h4M12 12v2"/></svg><span>Aussteigen</span></button>
+  <div id="toast" role="status"></div>
+  <div id="drive">
+    <div id="steer"><div id="knob"></div></div>
+    <button id="bL" class="ped" aria-label="Links"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="bR" class="ped" aria-label="Rechts"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="bHand" class="ped">Hand&shy;bremse</button>
+    <button id="bBrake" class="ped">Bremse</button>
+    <button id="bGas" class="ped">Gas</button>
+  </div>
+  <div id="walk"><div id="stick"><div id="nub"></div></div><button id="bRun" class="ped">Rennen</button></div>
+</div>
+<section id="menu">
+  <div id="title"><h1>Lambo Tour Schweiz</h1><p id="sub">Von Genf bis St. Moritz: 18 Orte, Alpenpässe und Seen. Steig aus, such dir am Strassenrand den nächsten Lamborghini und fahr weiter.</p></div>
+  <div id="load"><div id="bar"><i></i></div><span id="lt">Karte wird entpackt</span></div>
+  <div id="acts" hidden>
+    <button id="go">Losfahren</button>
+    <button id="oMap">Karte und Reise</button>
+    <button id="oGar">Gefundene Autos <b id="found"></b></button>
+    <button id="oSet">Einstellungen</button>
+  </div>
+  <div id="panel" hidden><button id="pBack">Zurück</button><div id="pBody"></div></div>
+</section>
+<div id="fade"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
