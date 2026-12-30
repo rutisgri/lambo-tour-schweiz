@@ -62,7 +62,8 @@ CT=[('Genf',6.15,46.2,330,'west'),('Lausanne',6.63,46.53,260,'west'),('Montreux'
 ('Interlaken',7.855,46.688,210,'chalet'),('Bern',7.45,46.95,330,'bern'),('Basel',7.6,47.55,320,'nord'),
 ('Luzern',8.31,47.06,270,'nord'),('Zürich',8.53,47.385,360,'nord'),('St. Gallen',9.37,47.42,230,'nord'),
 ('Chur',9.53,46.85,210,'nord'),('Andermatt',8.6,46.635,170,'chalet'),('St. Moritz',9.84,46.5,200,'chalet'),
-('Bellinzona',9.02,46.195,180,'sued'),('Lugano',8.94,46.02,230,'sued'),('Freiburg',7.15,46.8,200,'bern')]
+('Bellinzona',9.02,46.195,180,'sued'),('Lugano',8.94,46.02,230,'sued'),('Freiburg',7.15,46.8,200,'bern'),
+('Schaffhausen',8.635,47.697,230,'nord')]
 XX,ZZ=np.meshgrid(gx,gz)
 slope=nd.gaussian_filter(np.hypot(*np.gradient(H,C)),2)
 cities=[]
@@ -111,7 +112,8 @@ EG=[('Genf','Lausanne',[]),('Lausanne','Montreux',[]),('Montreux','Martigny',[])
 ('Lausanne','Freiburg',[]),('Freiburg','Bern',[]),('Bern','Interlaken',[(7.6,46.78)]),('Interlaken','Luzern',[(8.15,46.80)]),
 ('Bern','Basel',[(7.7,47.3)]),('Bern','Zürich',[(8.05,47.28)]),('Basel','Zürich',[(8.1,47.52)]),('Luzern','Zürich',[(8.45,47.22)]),
 ('Zürich','St. Gallen',[(8.95,47.47)]),('St. Gallen','Chur',[(9.55,47.25),(9.48,47.02)]),('Andermatt','Chur',[(9.0,46.72)]),
-('Chur','St. Moritz',[(9.6,46.67)]),('St. Moritz','Bellinzona',[(9.4,46.32)]),('Luzern','Andermatt',[(8.63,46.87)])]
+('Chur','St. Moritz',[(9.6,46.67)]),('St. Moritz','Bellinzona',[(9.4,46.32)]),('Luzern','Andermatt',[(8.63,46.87)]),
+('Zürich','Schaffhausen',[(8.6,47.56)]),('Schaffhausen','St. Gallen',[(8.9,47.58)]),('Basel','Schaffhausen',[(8.27,47.6)])]
 cm={c['n']:c for c in cities}; used=np.full((n2,n1),1e9); roads=[]
 def snap(v):
   x,z=W2(*v); d=np.hypot(xx-x,zz-z); sl=np.hypot(*np.gradient(Hroute,cc))

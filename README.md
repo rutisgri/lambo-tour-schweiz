@@ -1,8 +1,10 @@
 # Lambo Tour Schweiz
 
+**Download für Android (ab 8.0):** [neueste APK](https://github.com/rutisgri/lambo-tour-schweiz/releases/latest)
+
 3D-Fahrspiel für Android und Browser: Mit dem Huracán STO durch eine verkleinerte Schweiz fahren, aussteigen und in andere am Strassenrand parkierte Lamborghini einsteigen.
 
-- 18 Orte von Genf bis St. Moritz, rund 80 km Strassen, Pässe, Seen, Viadukte und Lawinengalerien. Das Gelände beruht auf einem echten Höhenmodell (Massstab etwa 1:30, Höhen etwa 1:14).
+- 19 Orte von Genf bis St. Moritz, rund 90 km Strassen, Pässe, Seen, Viadukte und Lawinengalerien. Das Gelände beruht auf einem echten Höhenmodell (Massstab etwa 1:30, Höhen etwa 1:14).
 - Sechs Autos: Huracán STO, Revuelto, Aventador SVJ, Countach LPI 800-4, Temerario, Urus Performante.
 - Kameras: hinten, weit oben, Cockpit, Haube.
 
