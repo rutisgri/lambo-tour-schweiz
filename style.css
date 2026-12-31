@@ -97,3 +97,4 @@ body.air.keys #walk{display:none}
 #skiHud{position:absolute;left:calc(160px + env(safe-area-inset-left));top:74px;padding:6px 14px;border-radius:11px;background:var(--glass);border-left:6px solid var(--y);font-variant-numeric:tabular-nums}#skiHud b{display:block;font-size:30px;line-height:1.1}#skiHud span{display:block;font-size:16px}
 .hunt #skiHud{top:142px}#bRwy.hot{background:var(--y);color:var(--ink)}.lift #drive,.lift #walk,.lift #bHorn,.ski #bHorn{display:none}
 @media(max-height:460px){#skiHud{left:calc(130px + env(safe-area-inset-left));top:68px}#skiHud b{font-size:24px}#skiHud span{font-size:14px}}
+.cat #bHorn{display:none}

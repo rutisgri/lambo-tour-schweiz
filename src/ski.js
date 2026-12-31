@@ -4,6 +4,7 @@ import { snowAt, lakeAt, SIZE } from './world.js';
 import { boxesAt } from './city.js';
 import { floorY } from './lifts.js';
 import { skiKit } from './skimesh.js';
+import { freshAt } from './groomer.js';
 import { clamp, lerp, smooth } from './util.js';
 const G = 9.81, SN = {};
 export class Skier {
@@ -13,16 +14,16 @@ export class Skier {
   get air() { return this.fly ? Math.max(0, this.y - floorY(this.x, this.z)) : 0; }
   // Rückgabe: null | 'sturz' | 'land' | 'sprung' | 'wasser'
   step(dt, i, solids, scatter) {
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), E = 1.1; let ev = null; snowAt(this.x, this.z, SN); this.sn = SN.s; const gr = this.gr = SN.g; if (this.fall > 0) { this.fall -= dt; if (this.fall <= 0) { this.fall = 0; this.hold = true; } }
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), E = 1.1; let ev = null; snowAt(this.x, this.z, SN); this.sn = SN.s; const fr0 = freshAt(this.x, this.z); this.fresh = lerp(this.fresh || 0, fr0 ? 1 : 0, clamp(dt * 6, 0, 1)); if (fr0) SN.s = SN.g = 1; const gr = this.gr = SN.g, fz = this.fresh; if (this.fall > 0) { this.fall -= dt; if (this.fall <= 0) { this.fall = 0; this.hold = true; } }
     const I = this.fall > 0 || this.drop ? { steer: 0, gas: 0, brake: 0, hop: 0 } : i;
     if (this.drop) { this.vy = -6.5; this.vx = this.vz = 0; this.y += this.vy * dt; const g = floorY(this.x, this.z); if (this.y <= g) { this.y = g; this.drop = this.fly = false; this.vy = 0; this.hold = true; return 'unten'; } this.sp = 0; return null; }
     const hf = floorY(this.x + s * E, this.z + c * E), hb = floorY(this.x - s * E, this.z - c * E), hl = floorY(this.x + c * E, this.z - s * E), hr = floorY(this.x - c * E, this.z + s * E), sf = clamp((hf - hb) / 2 / E, -1.6, 1.6), sl = clamp((hl - hr) / 2 / E, -1.6, 1.6), n2 = 1 / (1 + sf * sf + sl * sl);
     let f = this.vx * s + this.vz * c, l = this.vx * c - this.vz * s; const sp = Math.hypot(f, l); this.steer = lerp(this.steer, I.steer, clamp(dt * 9, 0, 1)); const turn = this.steer * lerp(2.5, 1.15, clamp(sp / 24, 0, 1)) * (this.fly ? .5 : 1) * smooth(0, 1.2, sp + (I.gas ? 1 : .55)); this.yaw += turn * dt;
     if (I.gas) this.hold = false; if (Math.abs(I.steer) > .4 && this.hold && Math.abs(sf) > .12) this.hold = false;
     if (!this.fly) {
-      const VP = 8.5, mu = lerp(lerp(.55, .075, SN.s), .02, gr), grip = lerp(lerp(6, 9.5, SN.s), 14.5, gr) * (I.brake ? .62 : 1), tuck = I.gas && sp > VP - 1.5 && !I.brake;
+      const VP = 8.5, mu = lerp(lerp(.55, .075, SN.s), .02 - fz * .013, gr), grip = (lerp(lerp(6, 9.5, SN.s), 14.5, gr) + fz * 3) * (I.brake ? .62 : 1), tuck = I.gas && sp > VP - 1.5 && !I.brake;
       let af = -sf * G * n2, al = -sl * G * n2; if (I.gas && sp < VP - .3 && f > -1 && af < 1.2) { af = Math.max(af, 3.4 * (1 - Math.max(0, f) / VP) + (sf > 0 ? .5 : 0)); this.push = Math.min(1, this.push + dt * 5); this.ph += dt * 5; } else this.push = Math.max(0, this.push - dt * 4);
-      if (sf > .75 && I.gas) af = Math.min(af, 0); const drag = tuck ? .0031 : .0068 + (1 - gr) * .004; f += af * dt; const fr = (mu * G + drag * f * f + (I.brake ? 4.6 + Math.min(4, sp * .3) : 0)) * dt; f = Math.abs(f) <= fr ? 0 : f - Math.sign(f) * fr; l += al * dt; const cut = clamp(l, -grip * dt, grip * dt), was = Math.hypot(f, l); l -= cut; const now = Math.hypot(f, l); if (now > .1 && f > 0) f *= 1 + (was / now - 1) * (I.brake ? .2 : .86); this.slip = lerp(this.slip, Math.abs(l), clamp(dt * 10, 0, 1));
+      if (sf > .75 && I.gas) af = Math.min(af, 0); const drag = (tuck ? .0031 : .0068 + (1 - gr) * .004) * (1 - fz * .22); f += af * dt; const fr = (mu * G + drag * f * f + (I.brake ? 4.6 + Math.min(4, sp * .3) : 0)) * dt; f = Math.abs(f) <= fr ? 0 : f - Math.sign(f) * fr; l += al * dt; const cut = clamp(l, -grip * dt, grip * dt), was = Math.hypot(f, l); l -= cut; const now = Math.hypot(f, l); if (now > .1 && f > 0) f *= 1 + (was / now - 1) * (I.brake ? .2 : .86); this.slip = lerp(this.slip, Math.abs(l), clamp(dt * 10, 0, 1));
       if (this.hold || I.brake && Math.hypot(f, l) < .7) { f = l = 0; this.hold = true; }
       if (f < -4) f = -4; this.vx = s * f + c * l; this.vz = c * f - s * l; this.tuck = lerp(this.tuck, tuck ? 1 : 0, clamp(dt * 5, 0, 1)); this.plow = lerp(this.plow, I.brake ? 1 : 0, clamp(dt * 7, 0, 1));
       if (I.hop && !this.hop && this.fall <= 0) { this.vy = Math.max(this.vy, this.vx * 0 + sf * f) + 4.3; this.fly = true; this.y += .03; ev = 'sprung'; this.t0 = 0; }

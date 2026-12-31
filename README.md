@@ -14,6 +14,7 @@
 - Schnellboote: 36 Bootsstege an 15 Seen, mindestens zwei pro See, jeder mit eigener Zufahrtsstrasse. An jedem Steg liegen zwei Modelle. Über die Karte zum Steg reisen, einsteigen, über den See fahren und an einem Steg oder am Ufer aussteigen. Auch mit Beifahrer und bei Räuber und Polizist.
 - Bahn: 22 zweigleisige Linien verbinden alle 19 Orte, 42 km mit Viadukten, Tunneln und 47 Bahnübergängen mit Schranken. In jedem Bahnhof steht ein Zug (InterCity, Regionalzug oder Bergbahn). Einsteigen, selber fahren und bremsen, Weichen stellen, mit «Halt» am nächsten Bahnhof von selbst anhalten, Richtung wechseln und aussteigen. Im WLAN fährt jemand, die anderen sitzen am Fenster.
 - Skigebiete: Zermatt, Saas-Fee, St. Moritz, Andermatt, Grindelwald, Verbier, Lenzerheide, Engelberg und Toggenburg mit 21 Pisten, 9 Gondelbahnen und 6 Skiliften. Ski am Skiständer anschnallen, mit Gondel oder Bügel hinauf, jederzeit aussteigen (aus der Gondel wird man abgeseilt) und hinunterfahren. Auf 15 Pisten Skirennen durch Tore mit Zeitmessung, Bestzeit und Medaillen, im WLAN mit gemeinsamem Start und Rangliste.
+- Pistenfahrzeuge: an jeder Tal- und Bergstation steht eines. Einsteigen, auf Raupen auch steile Hänge hinauf, «Fräse heben» und «Fräse senken». Hinter dem Fahrzeug entsteht frisch präparierte Piste, auf der Ski schneller und ruhiger laufen. Im WLAN sehen alle die Spur, und jemand kann mitfahren.
 - Zu zweit unterwegs: Im WLAN-Spiel kann ein Mitspieler als Beifahrer ins gleiche Auto oder Fluggerät steigen. In der Luft können beide mit dem Fallschirm abspringen; springt der Pilot, übernimmt der Beifahrer.
 - Räuber und Polizist (WLAN-Spiel, wahlweise): Die Räuber fliehen mit der Beute, die Polizei fängt sie durch Berühren, bevor die Zeit abläuft.
 - Zu Fuss drei Ansichten: frei, immer von hinten, eigene Augen.
@@ -50,7 +51,7 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/airport.js`, `src/aircraft.js`, `src/flight.js` | Flughäfen, Jets und Helikopter, Flugphysik |
 | `src/bikes.js` | Motorräder, Fahrräder, Skateboards und Haltung der Fahrer |
 | `src/boat.js`, `tools/piers.mjs` | Schnellboote, Stege, Kielwasser |
-| `src/skiarea.js`, `src/lifts.js`, `src/skimesh.js`, `src/ski.js`, `src/skirace.js`, `tools/ski.mjs`, `tools/skiglatt.mjs`, `tools/skiseil.mjs` | Pisten im Gelände, Bahnen, Aussehen, Skifahren, Rennen, Planung der Skigebiete |
+| `src/skiarea.js`, `src/lifts.js`, `src/skimesh.js`, `src/ski.js`, `src/skirace.js`, `src/groomer.js`, `tools/ski.mjs`, `tools/skiglatt.mjs`, `tools/skiseil.mjs` | Pisten im Gelände, Bahnen, Aussehen, Skifahren, Rennen, Pistenfahrzeuge, Planung der Skigebiete |
 | `src/rail.js`, `src/railway.js`, `src/railmesh.js`, `src/trains.js`, `tools/rails.mjs` | Zugfahrt und Sicherung, Betrieb und Anzeige, Gleise und Bahnhöfe, Züge, Streckennetz |
 | `src/chute.js`, `src/cops.js` | Fallschirm, Räuber und Polizist |
 | `src/track.js`, `src/race.js`, `src/line.js` | Rennstrecke, Rennablauf und Gegner, Ideallinie |
