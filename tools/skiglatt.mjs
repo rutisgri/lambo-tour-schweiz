@@ -1,0 +1,18 @@
+// Pisten so glätten, dass es überall bergab geht. Nach tools/ski.mjs einmal laufen lassen: node tools/skiglatt.mjs
+import fs from 'fs'; import { SKI } from '../src/data/ski.js';
+const f = new URL('../src/data/ski.js', import.meta.url), hyp = Math.hypot, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mono = (Y, S, g, W) => { const n = Y.length, bl = []; for (let i = 0; i < n; i++) { bl.push([Y[i] + g * S[i], W[i], 1]); while (bl.length > 1 && bl[bl.length - 2][0] < bl[bl.length - 1][0]) { const b = bl.pop(), a = bl.pop(), w = a[1] + b[1]; bl.push([(a[0] * a[1] + b[0] * b[1]) / w, w, a[2] + b[2]]); } } return bl.flatMap(b => Array(b[2]).fill(b[0])).map((v, i) => v - g * S[i]); };
+for (const d of SKI) {
+  const P = d.P.map(q => { const n = q.p.length / 3, X = [], Z = [], Y = [], S = [0]; for (let i = 0; i < n; i++) { X.push(q.p[i * 3]); Y.push(q.p[i * 3 + 1]); Z.push(q.p[i * 3 + 2]); if (i) S.push(S[i - 1] + hyp(X[i] - X[i - 1], Z[i] - Z[i - 1])); } const W = Y.map((_, i) => i < 2 || i > n - 3 ? 1e5 : 1); return { q, n, X, Y, Z, S, W, O: [...Y], g: Math.min(.055, (Y[0] - Y[n - 1]) / S[n - 1] * .45) }; });
+  const pairs = []; P.forEach((a, i) => P.forEach((b, j) => { for (let k = 0; k < a.n; k++) for (let m = 0; m < b.n; m++) { if (i > j || i === j && m < k + 12) continue; const e = hyp(a.X[k] - b.X[m], a.Z[k] - b.Z[m]); if (e < 70) pairs.push([a, k, b, m, Math.max(e < 8 ? .3 : Math.max(.6, (e - a.q.hw - b.q.hw) * .5 + 2), Math.abs(a.O[k] - b.O[m]))]); } }));
+  const fix = []; const near = (x, z, y, w) => { for (const a of P) for (let k = 0; k < a.n; k++) { const e = hyp(a.X[k] - x, a.Z[k] - z); if (e < w + 45) fix.push([a, k, y, Math.max(.4, (e - a.q.hw - w) * .55 + 1, Math.abs(y - a.O[k]))]); } };
+  if (d.bl) { const { a, e, y } = d.bl; y.forEach((h, i) => { const t = i / (y.length - 1); near(a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t, h, 3.4); }); } for (let i = 0; i < d.road.length; i += 3) near(d.road[i], d.road[i + 2], d.road[i + 1], 4);
+  for (const [x, y, z, R] of [d.b, d.t]) for (const a of P) for (let k = 0; k < a.n; k++) { const e = hyp(a.X[k] - x, a.Z[k] - z) - R; if (e < 0) { a.W[k] = 40; fix.push([a, k, y, Math.max(.5 + (e + R) * .03, Math.abs(a.O[k] - y))]); } }
+  for (let it = 0; it < 500; it++) {
+    for (const [a, k, b, m, c] of pairs) { const e = a.Y[k] - b.Y[m]; if (Math.abs(e) > c) { const s = (Math.abs(e) - c) * Math.sign(e) * .5, wa = 1 / a.W[k], wb = 1 / b.W[m]; a.Y[k] -= 2 * s * wa / (wa + wb); b.Y[m] += 2 * s * wb / (wa + wb); } }
+    for (const [a, k, y, c] of fix) a.Y[k] = clamp(a.Y[k], y - c, y + c);
+    for (const a of P) { a.Y = mono(a.Y, a.S, a.g, a.W); const y = a.Y; if (it < 470) a.Y = y.map((v, i) => i < 2 || i > a.n - 3 ? v : v * .585 + (y[i - 1] + y[i + 1]) * .2 + a.O[i] * .015); }
+  }
+  for (const a of P) { let mx = 0, mn = 0, st = 0, up = 0, fl = 0; for (let i = 0; i < a.n; i++) { mx = Math.max(mx, a.Y[i] - a.O[i]); mn = Math.min(mn, a.Y[i] - a.O[i]); if (i) { const g = (a.Y[i - 1] - a.Y[i]) / (a.S[i] - a.S[i - 1]); st = Math.max(st, g); if (g < 0) up++; if (g < .08) fl++; } a.q.p[i * 3 + 1] = +a.Y[i].toFixed(2); } let cl = 0; for (const [u, k, v, m, c] of pairs) if (u === a || v === a) cl = Math.max(cl, Math.abs(u.Y[k] - v.Y[m]) - c); let fx = 0; for (const [u, k, y, c] of fix) if (u === a) fx = Math.max(fx, Math.abs(u.Y[k] - y) - c); console.log(d.n, a.q.n, 'auffüllen', mx.toFixed(1), 'abtragen', mn.toFixed(1), 'steilste', st.toFixed(2), 'auf', up, 'flach', (fl / a.n * 100 | 0) + '%', 'Konflikt', cl.toFixed(1), fx.toFixed(1)); }
+}
+if (!process.argv.includes('nur')) fs.writeFileSync(f, '// Generiert von tools/ski.mjs und tools/skiglatt.mjs\nexport const SKI=' + JSON.stringify(SKI) + ';\n');

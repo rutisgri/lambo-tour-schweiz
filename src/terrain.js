@@ -1,6 +1,6 @@
 // Gelände mit Detailstufen
 import * as THREE from 'three';
-import { height, SIZE, W, forest, lakeNear, cityAt, TR, farm, airAt } from './world.js';
+import { height, SIZE, W, forest, lakeNear, cityAt, TR, farm, airAt, snowAt } from './world.js';
 import { clamp, smooth } from './util.js';
 import { groundTextures, waterNormal } from './textures.js';
 const N = 40, SK = 1;
@@ -10,9 +10,9 @@ export function terrainMaterial(tex, hq) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: .8 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { tG: { value: tex.grass }, tR: { value: tex.rock }, tRN: { value: tex.rockN }, tGN: { value: tex.grassN }, uPo: { value: m.userData.po = Array.from({ length: 4 }, () => new THREE.Vector4(1e7, 1e7, 0, 0)) }, uPd: { value: m.userData.pd = Array.from({ length: 4 }, () => new THREE.Vector2(1, 0)) } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aB; varying vec4 vB; varying vec3 vW; varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=aB; vW=position; vN2=normal;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aB; attribute float aP; varying float vP; varying vec4 vB; varying vec3 vW; varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=aB; vP=aP; vW=position; vN2=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vB; varying vec3 vW; varying vec3 vN2; uniform sampler2D tG,tR,tRN,tGN; uniform vec4 uPo[4]; uniform vec2 uPd[4]; float gRock; float gSnow;
+varying vec4 vB; varying float vP; varying vec3 vW; varying vec3 vN2; uniform sampler2D tG,tR,tRN,tGN; uniform vec4 uPo[4]; uniform vec2 uPd[4]; float gRock; float gSnow;
 float hh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`)
       .replace('#include <map_fragment>', `
@@ -29,8 +29,10 @@ float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i)
  vec3 w3=pow(abs(n0),vec3(4.)); w3/=w3.x+w3.y+w3.z; vec4 rk=texture2D(tR,vW.zy*vec2(.045,.045))*w3.x+texture2D(tR,vW.xz*.045)*w3.y+texture2D(tR,vW.xy*.045)*w3.z; vec4 rf=texture2D(tR,(w3.x>w3.z?vW.zy:vW.xy)*.007+.2); vec3 rock=rk.rgb*(.55+.8*rf.a)*mix(vec3(1.0,.97,.92),vec3(.86,.90,.97),mac);
  vec2 np=vW.xz*.7+vec2(vW.y*.9,-vW.y*.75); float mc=nn(np*.055), mf=nn(np*.17); float hN=vW.y+(mac-.5)*46.+(rk.a-.5)*20.; gRock=smoothstep(.80,.68,sl+(rk.a-.5)*.07+(mc-.5)*.16+(mf-.5)*.10-smoothstep(118.,165.,hN)*.22); gRock=max(gRock,smoothstep(140.,172.,hN)*.75);
  gSnow=smoothstep(158.,172.,vW.y+(mac-.5)*40.+(mc-.5)*34.+(mf-.5)*16.+(rk.a-.5)*7.)*smoothstep(.42,.55,mix(.5,sl,.4)+(rk.a-.5)*.06+(mf-.5)*.34+(mc-.5)*.42);
- vec3 urb=mix(grass,texture2D(tR,vW.xz*.11).rgb*.62,.0); vec3 col=mix(mix(grass,urb,vB.z),rock,gRock);
- float sh=vB.w; col=mix(col,vec3(.30,.27,.21)*(.6+.8*g1.a),sh*(1.-gRock)); col=mix(col,vec3(.86,.90,.96)*(.88+.14*rf.a),gSnow); diffuseColor.rgb*=col;`)
+ vec3 col=mix(grass,rock,gRock);
+ float sh=vB.w; col=mix(col,vec3(.30,.27,.21)*(.6+.8*g1.a),sh*(1.-gRock)); col=mix(col,vec3(.86,.90,.96)*(.88+.14*rf.a),gSnow);
+ // Winter im Skigebiet: vB.z bis .6 Schneedecke, darüber präparierte Piste, vP Querlage
+ float win=smoothstep(.10,.42,vB.z+(mf-.5)*.12), gr=smoothstep(.66,.92,vB.z); win*=mix(smoothstep(.40,.60,sl+(rk.a-.5)*.12+(mf-.5)*.2),1.,gr); if(win>0.){ float lane=vP/4.4, le=abs(fract(lane)-.5)*8.8; float cd=.5+.5*sin(vP*52.); cd=mix(.5,cd,1.-smoothstep(8.,34.,dist)); vec3 sn=mix(vec3(.60,.69,.82),vec3(.80,.86,.93),mac2)*(.90+.12*rf.a+.05*(g1.a-.5)*(1.-smoothstep(10.,60.,dist))); vec3 pi=vec3(.85,.89,.945)*(.93+.12*cd+.075*(mod(floor(lane),2.)-.5)-.12*smoothstep(4.0,4.4,le)*(1.-smoothstep(30.,140.,dist))); col=mix(col,mix(sn,pi,gr),win); gSnow=max(gSnow,win); gRock*=1.-win; } diffuseColor.rgb*=col;`)
       .replace('#include <normal_fragment_maps>', hq ? `{ vec2 ga=texture2D(tGN,vW.xz*.16).xy*2.-1.; vec2 ra=(w3.y>.5?texture2D(tRN,vW.xz*.045):w3.x>w3.z?texture2D(tRN,vW.zy*.045):texture2D(tRN,vW.xy*.045)).xy*2.-1.; vec2 q=mix(ga*.55,ra*.75,gRock)*(1.-gSnow*.7)*(1.-smoothstep(150.,900.,dist)*.6); vec3 wn=normalize(n0+(w3.y>.5||gRock<.5?vec3(q.x,0.,q.y):w3.x>w3.z?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.))); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }` : '')
       .replace(/vW\.y\b/g, TR ? '(vW.y*.001+6.)' : 'vW.y').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.97,.6,gSnow);');
   };
@@ -48,14 +50,14 @@ export class Terrain {
   *build(n) {
     const c = n.s / N, M = N + 1 + SK * 2, m2 = M + 0, H = new Float32Array((N + 3) * (N + 3)), K = N + 3;
     for (let j = 0; j < K; j++) { for (let i = 0; i < K; i++) H[j * K + i] = height(n.x + (i - 1) * c, n.z + (j - 1) * c, c); yield; }
-    const P = new Float32Array(M * M * 3), Q = new Float32Array(M * M * 3), B = new Uint8Array(M * M * 4); let y0 = 1e9, y1 = -1e9;
+    const P = new Float32Array(M * M * 3), Q = new Float32Array(M * M * 3), B = new Uint8Array(M * M * 4), V = new Float32Array(M * M); let y0 = 1e9, y1 = -1e9;
     for (let j = 0; j < M; j++) { for (let i = 0; i < M; i++) {
       const a = clamp(i - 1, 0, N), b = clamp(j - 1, 0, N), k = (b + 1) * K + a + 1, o = j * M + i, x = n.x + a * c, z = n.z + b * c; let y = H[k]; const dx = H[k - 1] - H[k + 1], dz = H[k - K] - H[k + K], l = Math.hypot(dx, dz, 2 * c);
       const sk = a !== i - 1 || b !== j - 1; y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       P[o * 3] = x; P[o * 3 + 1] = sk ? y - c * 2.2 - 1 : y; P[o * 3 + 2] = z; Q[o * 3] = dx / l; Q[o * 3 + 1] = 2 * c / l; Q[o * 3 + 2] = dz / l;
-      const f = forest(x, z, y), C = cityAt(x, z), u = smooth(C.c.r * 1.12, C.c.r * .8, C.d), up = 2 * c / l, ly = lakeNear(x, z, 30); B[o * 4] = 255 * f * (1 - u) * smooth(.55, .75, up); B[o * 4 + 1] = 255 * (TR ? farm(x, z) : airAt(x, z, 12) ? 0 : smooth(48, 30, y)) * smooth(.955, .985, up) * (1 - f) * (1 - u); B[o * 4 + 2] = 255 * u; B[o * 4 + 3] = 255 * smooth(1.5, .5, y - ly);
+      const f = forest(x, z, y), C = cityAt(x, z), u = smooth(C.c.r * 1.12, C.c.r * .8, C.d), up = 2 * c / l, ly = lakeNear(x, z, 30); B[o * 4] = 255 * f * (1 - u) * smooth(.55, .75, up); B[o * 4 + 1] = 255 * (TR ? farm(x, z) : airAt(x, z, 12) ? 0 : smooth(48, 30, y)) * smooth(.955, .985, up) * (1 - f) * (1 - u); { const q = snowAt(x, z); B[o * 4 + 2] = 255 * (q.g > 0 ? Math.max(q.s * .6, .6 + .4 * q.g) : q.s * .6); V[o] = q.v; if (q.s > .5) B[o * 4 + 1] = 0; } B[o * 4 + 3] = 255 * smooth(1.5, .5, y - ly);
     } if (j % 4 === 0) yield; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('aB', new THREE.BufferAttribute(B, 4, true)); g.setIndex(idx);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('aB', new THREE.BufferAttribute(B, 4, true)); g.setAttribute('aP', new THREE.BufferAttribute(V, 1)); g.setIndex(idx);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(n.x + n.s / 2, (y0 + y1) / 2, n.z + n.s / 2), Math.hypot(n.s * .71, (y1 - y0) / 2 + 5));
     const me = new THREE.Mesh(g, this.mat); me.receiveShadow = n.s <= 160 * 2; me.matrixAutoUpdate = false; me.visible = false; this.group.add(me); n.mesh = me; this.count++;
   }

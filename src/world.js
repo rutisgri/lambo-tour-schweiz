@@ -4,6 +4,7 @@ import { PIERLIST, PIERROADS } from './data/piers.js';
 import { AIRPORTS } from './data/airports.js';
 import { STATIONS, LINES } from './data/rails.js';
 import { clamp, lerp, smooth, noise, hash } from './util.js';
+import { AREAS, initSki, skiLevel, skiDist } from './skiarea.js';
 // Auftrag für diesen Start: ohne Eintrag die Schweiz, sonst eine Rennstrecke (gilt genau einmal)
 const takeJob = () => { let s = null; try { s = localStorage.getItem('lts.job'); localStorage.removeItem('lts.job'); } catch {} if (!s && window.name.startsWith('{')) s = window.name; window.name = ''; try { s = JSON.parse(s); } catch { s = null; } const U = new URLSearchParams(location.search), u = U.get('track'); if (u) s = { ...s, track: u, ...(U.get('car') ? { car: U.get('car') } : {}) }; return s && (LOAD[s.track] || s.net) ? s : null; };
 export const JOB = takeJob(), setJob = j => { const s = j ? JSON.stringify(j) : ''; try { s ? localStorage.setItem('lts.job', s) : localStorage.removeItem('lts.job'); } catch {} window.name = s; };
@@ -13,6 +14,7 @@ export { W, TRACKS };
 export const AIR = W.track ? [] : AIRPORTS.map(a => ({ ...a, cs: Math.cos(a.yaw), sn: Math.sin(a.yaw), R: Math.hypot(a.L, a.B) / 2 }));
 for (const a of AIR) W.roads.push({ a: 'Flughafen', b: a.n, k: 1, w: 6.4, p: a.road });
 if (!W.track) PIERROADS.forEach((p, i) => W.roads.push({ a: 'Bootssteg', b: String(i), k: 1, w: 5.8, p }));
+initSki(W.track); for (const a of AREAS) W.roads.push({ a: 'Skigebiet', b: a.n, k: 1, w: 5.8, p: a.road });
 export const airPos = (a, u, v) => ({ x: a.x + a.sn * u - a.cs * v, z: a.z + a.cs * u + a.sn * v });
 export function airAt(x, z, m = 0) { for (const a of AIR) { const dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; if (Math.abs(dx * a.sn + dz * a.cs) < a.L / 2 + m && Math.abs(-dx * a.cs + dz * a.sn) < a.B / 2 + m) return a; } return null; }
 export function pavedAt(x, z) { const a = airAt(x, z); if (!a) return null; const dx = x - a.x, dz = z - a.z, u = dx * a.sn + dz * a.cs, v = -dx * a.cs + dz * a.sn; if (a.pad) return u * u + v * v < 156 ? a : null; const U = Math.abs(u); return U < 300 && (Math.abs(v + 62) < 16 || Math.abs(v + 16) < 6.5) || v > -47 && v < -21 && (U < 7 || Math.abs(U - 285) < 7) || u > -170 && u < 260 && v > -12 && v < 66 || Math.abs(u - 150) < 7 && v > 59 && v < 84 ? a : null; }
@@ -53,7 +55,7 @@ function matterhorn(x, z) { // markante Pyramide mit vier Graten und schiefem Gi
   let u = x - MH[0], v = z - MH[1]; const d = Math.hypot(u, v); if (d > 270) return -1; const t = 1 - d / 270; u += t * t * 20 + (noise(x / 55, z / 55, 78) - .5) * 44 * (1 - t); v += (noise(x / 55, z / 55, 79) - .5) * 44 * (1 - t); const c = .82, s = .57, a = Math.abs(u * c - v * s), b = Math.abs(u * s + v * c), q = (Math.max(a, b) * .42 + (a + b) * .62) / 235;
   return 100 + 262 * Math.pow(Math.max(0, 1 - q), 1.28) + (.5 - Math.abs(noise(x / 24, z / 24, 77) - .5) * 2) * 22 * (1 - t * .75);
 }
-function natural(x, z) { return AIR.length || STN.length ? level(x, z, relief(x, z)) : relief(x, z); }
+function natural(x, z) { if (TR) return relief(x, z); const h = AIR.length || STN.length ? level(x, z, relief(x, z)) : relief(x, z); return AREAS.length ? skiLevel(x, z, h) : h; }
 function relief(x, z) {
   let h = dem(x, z); if (TR) return h; const mh = Math.abs(x - MH[0]) < 270 && Math.abs(z - MH[1]) < 270 ? matterhorn(x, z) : -1;
   if (mh > h) { const zc = W.cities[5], k = smooth(zc.r * .72, zc.r * 1.02, Math.hypot(x - zc.x, z - zc.z)); return h + (mh - h) * k; }
@@ -124,7 +126,8 @@ function indexRails() { for (const r of RAILS) for (let i = 0; i < r.n - 1; i++)
 function nearRail(x, z) { rN = 0; const l = railCells.get(rK(x, z)); if (!l) return 0; for (let e = 0; e < l.length; e += 2) { const r = l[e], i = l[e + 1], ax = r.X[i], az = r.Z[i], dx = r.X[i + 1] - ax, dz = r.Z[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d > RR) continue; const s = r.S[i] + (r.S[i + 1] - r.S[i]) * t; if (r.tun.length && inTunnel(r, s, 4.5)) continue; let j = -1; for (let m = 0; m < rN; m++) if (rL[m] === r.id) j = m; if (j < 0) { if (rN > 15) continue; j = rN++; rL[j] = r.id; rD[j] = 1e9; } if (d < rD[j]) { rD[j] = d; rY[j] = lerp(r.Y[i], r.Y[i + 1], t); rB[j] = lerp(r.B[i], r.B[i + 1], t); rSs[j] = s; } } return rN; }
 export function railDist(x, z, bridge = true) { let d = 1e9; if (!STN.length) return d; nearRail(x, z); for (let m = 0; m < rN; m++) if (bridge || rB[m] < .5) { const L = RAILS[rL[m]].tun; d = Math.min(d, rD[m] - (L.length && L.some(t => Math.abs(rSs[m] - t[0]) < 16 || Math.abs(rSs[m] - t[1]) < 16) ? 14 : 4.4)); } for (const a of STN) if (Math.abs(x - a.x) < 120 && Math.abs(z - a.z) < 120) { const [u, v] = stnUV(a, x, z), wide = Math.abs(u) < PLAT + 9; d = Math.min(d, Math.hypot(Math.max(Math.abs(u) - (wide ? PLAT + 9 : SHALF), 0), v > 0 ? Math.max(v - (wide ? 23 : 4.5), 0) : Math.max(-v - 12.5, 0))); } return d; }
 export const nearestRail = (x, z) => { nearRail(x, z); let b = -1; for (let m = 0; m < rN; m++) if (b < 0 || rD[m] < rD[b]) b = m; return b < 0 ? null : { r: RAILS[rL[b]], d: rD[b], y: rY[b], s: rSs[b], b: rB[b] }; };
-export const clearDist = (x, z) => Math.min(roadDist(x, z), railDist(x, z));
+export const clearDist = (x, z) => Math.min(roadDist(x, z), railDist(x, z), skiDist(x, z));
+export * from './skiarea.js';
 export function stationAt(x, z, m = 0) { for (const a of STN) if (Math.abs(x - a.x) < 130 && Math.abs(z - a.z) < 130) { const [u, v] = stnUV(a, x, z); if (Math.abs(u) < SHALF + m && v < 25 + m && v > -14 - m) return a; } return null; }
 // Perrons: seitlich am Gebäude und zwischen zweitem und drittem Gleis
 export const PDY = .36; export function platAt(x, z) { for (const a of STN) if (Math.abs(x - a.x) < 60 && Math.abs(z - a.z) < 60) { const [u, v] = stnUV(a, x, z); if (Math.abs(u) < PLAT && (v > 3.75 && v < 8.4 || v < -3.75 && v > -8.35)) return a; } return null; }
