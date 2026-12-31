@@ -4,7 +4,7 @@ import { PIERLIST, PIERROADS } from './data/piers.js';
 import { AIRPORTS } from './data/airports.js';
 import { clamp, lerp, smooth, noise, hash } from './util.js';
 // Auftrag für diesen Start: ohne Eintrag die Schweiz, sonst eine Rennstrecke (gilt genau einmal)
-const takeJob = () => { let s = null; try { s = localStorage.getItem('lts.job'); localStorage.removeItem('lts.job'); } catch {} if (!s && window.name.startsWith('{')) s = window.name; window.name = ''; try { s = JSON.parse(s); } catch { s = null; } const u = new URLSearchParams(location.search).get('track'); if (u) s = { ...s, track: u }; return s && (LOAD[s.track] || s.net) ? s : null; };
+const takeJob = () => { let s = null; try { s = localStorage.getItem('lts.job'); localStorage.removeItem('lts.job'); } catch {} if (!s && window.name.startsWith('{')) s = window.name; window.name = ''; try { s = JSON.parse(s); } catch { s = null; } const U = new URLSearchParams(location.search), u = U.get('track'); if (u) s = { ...s, track: u, ...(U.get('car') ? { car: U.get('car') } : {}) }; return s && (LOAD[s.track] || s.net) ? s : null; };
 export const JOB = takeJob(), setJob = j => { const s = j ? JSON.stringify(j) : ''; try { s ? localStorage.setItem('lts.job', s) : localStorage.removeItem('lts.job'); } catch {} window.name = s; };
 const D = LOAD[JOB?.track] ? await LOAD[JOB.track]() : await import('./data/world.js'), W = D.WORLD, HEIGHT_B64 = D.HEIGHT_B64;
 export { W, TRACKS };
@@ -37,6 +37,8 @@ function dem(x, z) { // quadratischer B-Spline: weich, 9 Stützpunkte
   const k = j * NX + i;
   return q0 * (p0 * H[k - NX - 1] + p1 * H[k - NX] + p2 * H[k - NX + 1]) + q1 * (p0 * H[k - 1] + p1 * H[k] + p2 * H[k + 1]) + q2 * (p0 * H[k + NX - 1] + p1 * H[k + NX] + p2 * H[k + NX + 1]);
 }
+// Trottoir liegt höher als die Fahrbahn
+export function walkY(x, z) { const c = cityAt(x, z); return c.d < c.c.r ? .09 : 0; }
 export function cityAt(x, z) { let best = null, bd = 1e9; for (const c of W.cities) { const d = Math.hypot(x - c.x, z - c.z); if (d < bd) { bd = d; best = c; } } return { c: best, d: bd }; }
 const MH = W.peaks.Matterhorn;
 function matterhorn(x, z) { // markante Pyramide mit vier Graten und schiefem Gipfel

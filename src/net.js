@@ -1,10 +1,10 @@
 // Spiel im WLAN: ein Gastgeber, bis zu drei Mitspieler. Die Verbindung selbst liegt in der App (window.LAN, siehe Lan.java) und bleibt beim Neuladen bestehen.
-import { CARS } from './cars.js';
+import { ALL } from './cars.js';
 import { cleanLook } from './figure.js';
 import { JOB, TR } from './world.js';
 import { clamp, lerp } from './util.js';
-export const PROTO = 5, MAXP = 4;
-const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0, okCar = c => CARS.some(q => q.id === c) ? c : 'sto', okCol = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1583c9', okName = s => String(s ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) || 'Gast';
+export const PROTO = 6, MAXP = 4;
+const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0, okCar = c => ALL.some(q => q.id === c) ? c : 'sto', okCol = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1583c9', okName = s => String(s ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) || 'Gast';
 const person = p => ({ id: num(p?.id, 0, 1e6) | 0, name: okName(p?.name), car: okCar(p?.car), color: okCol(p?.color), look: cleanLook(p?.look) });
 const ang = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
 export const F = { x: 0, y: 1, z: 2, yaw: 3, vx: 4, steer: 5, pitch: 6, roll: 7, rpm: 8, brk: 9, prog: 10 };

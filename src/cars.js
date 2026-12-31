@@ -403,6 +403,7 @@ function urus() {
   return { b, wb: [1.5, -1.5], tr: [.86, .86], rf: .395, rr: .4, wf: .285, wr: .325, style: 1, seat: .4, sy: .34, eye: [.4, 1.36, -.02], door: [[.92, 1.1], [.98, .80], [.90, .40], [-.34, .38], [-.40, .8], [-.40, 1.7], [.1, 1.7], [.9, 1.13]], suv: true };
 }
 
+import { BIKES, buildBike } from './bikes.js';
 export const CARS = [
   { id: 'sto', name: 'Huracán STO', make: huracanSTO, paint: '#1583c9', accent: '#ff5a08', rim: '#b98a4a', cal: '#e0b400', trim: '#ff5a08', ps: 640, cyl: 10, top: 310, kg: 1339, acc: 3.0, grip: 1.2, gears: 7, rpm: 8500, colors: ['#1583c9', '#e8e8e6', '#5ea22a', '#ff5a08', '#17181a'] },
   { id: 'revuelto', name: 'Revuelto', make: revuelto, paint: '#ff5e00', accent: '#c96a2b', rim: '#26272a', cal: '#e23a10', trim: '#ff5e00', ps: 1015, cyl: 12, top: 350, kg: 1772, acc: 2.5, grip: 1.15, gears: 8, rpm: 9500, colors: ['#ff5e00', '#6d1fa8', '#d9d9d6', '#f2c500'] },
@@ -419,6 +420,8 @@ export const CARS = [
 /* ---------- Materialien + Zusammenbau ---------- */
 let shared, texGrille, texCarbon;
 function canvasTex(n, fn, rep) { const c = document.createElement('canvas'); c.width = c.height = n; fn(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep, rep); t.anisotropy = 4; return t; }
+// alles, womit man auf der Karte fahren kann
+export const ALL = CARS.concat(BIKES), RACERS = CARS.concat(BIKES.filter(b => b.two === 'moto')); // Rennstrecke: Autos und Motorräder
 export function sharedMats() {
   if (shared) return shared;
   const S = (color, roughness, metalness, x = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...x });
@@ -448,6 +451,7 @@ export function carGeometry(def) {
   return geoCache[def.id] = { ...m, g, it, sw, wf, wr, cf, cr, parts };
 }
 export function buildCar(def, color, o = {}) {
+  if (def.two) return buildBike(def, color);
   const G = carGeometry(def), M = sharedMats(), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const paint = new THREE.MeshPhysicalMaterial({ color: color || def.paint, metalness: .25, roughness: .38, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.15 });
   const accent = paint.clone(); accent.color.set(def.accent);
