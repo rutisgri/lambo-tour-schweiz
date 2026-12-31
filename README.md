@@ -12,6 +12,7 @@
 - Aussehen der Figur: Kleider, Farben, Haare, Kopfbedeckung und Hautton in den Einstellungen wählen, mit Vorschau. Mitspieler im WLAN sehen es.
 - Motorräder, Fahrräder und Skateboards: acht Modelle stehen in den Orten auf dem Trottoir und an den Strassen. Mit Schräglage, Treten, Abstossen und Sprüngen. Auf dem Motorrad kann im WLAN-Spiel jemand mitfahren.
 - Schnellboote: 36 Bootsstege an 15 Seen, mindestens zwei pro See, jeder mit eigener Zufahrtsstrasse. An jedem Steg liegen zwei Modelle. Über die Karte zum Steg reisen, einsteigen, über den See fahren und an einem Steg oder am Ufer aussteigen. Auch mit Beifahrer und bei Räuber und Polizist.
+- Bahn: 22 zweigleisige Linien verbinden alle 19 Orte, 42 km mit Viadukten, Tunneln und 47 Bahnübergängen mit Schranken. In jedem Bahnhof steht ein Zug (InterCity, Regionalzug oder Bergbahn). Einsteigen, selber fahren und bremsen, Weichen stellen, mit «Halt» am nächsten Bahnhof von selbst anhalten, Richtung wechseln und aussteigen. Im WLAN fährt jemand, die anderen sitzen am Fenster.
 - Zu zweit unterwegs: Im WLAN-Spiel kann ein Mitspieler als Beifahrer ins gleiche Auto oder Fluggerät steigen. In der Luft können beide mit dem Fallschirm abspringen; springt der Pilot, übernimmt der Beifahrer.
 - Räuber und Polizist (WLAN-Spiel, wahlweise): Die Räuber fliehen mit der Beute, die Polizei fängt sie durch Berühren, bevor die Zeit abläuft.
 - Zu Fuss drei Ansichten: frei, immer von hinten, eigene Augen.
@@ -48,6 +49,7 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/airport.js`, `src/aircraft.js`, `src/flight.js` | Flughäfen, Jets und Helikopter, Flugphysik |
 | `src/bikes.js` | Motorräder, Fahrräder, Skateboards und Haltung der Fahrer |
 | `src/boat.js`, `tools/piers.mjs` | Schnellboote, Stege, Kielwasser |
+| `src/rail.js`, `src/railway.js`, `src/railmesh.js`, `src/trains.js`, `tools/rails.mjs` | Zugfahrt und Sicherung, Betrieb und Anzeige, Gleise und Bahnhöfe, Züge, Streckennetz |
 | `src/chute.js`, `src/cops.js` | Fallschirm, Räuber und Polizist |
 | `src/track.js`, `src/race.js`, `src/line.js` | Rennstrecke, Rennablauf und Gegner, Ideallinie |
 | `src/net.js`, `src/mates.js`, `android/.../Lan.java` | Spiel im WLAN: Ablauf, Mitspieler, Verbindung (TCP 47821, Suche UDP 47822) |

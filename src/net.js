@@ -3,7 +3,8 @@ import { ALL } from './cars.js';
 import { cleanLook } from './figure.js';
 import { JOB, TR } from './world.js';
 import { clamp, lerp } from './util.js';
-export const PROTO = 6, MAXP = 4;
+import { swapTrain } from './railway.js';
+export const PROTO = 7, MAXP = 4;
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0, okCar = c => ALL.some(q => q.id === c) ? c : 'sto', okCol = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1583c9', okName = s => String(s ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) || 'Gast';
 const person = p => ({ id: num(p?.id, 0, 1e6) | 0, name: okName(p?.name), car: okCar(p?.car), color: okCol(p?.color), look: cleanLook(p?.look) });
 const ang = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
@@ -15,7 +16,7 @@ export class Motion { // Bewegung eines entfernten Autos: 110 ms zurückversetzt
   get age() { const L = this.b[this.b.length - 1]; return L ? performance.now() - this.off - L.t : 1e9; }
   sample() {
     const b = this.b, n = b.length, o = this.out; if (!n) return null; const t = performance.now() - this.off - 110, L = b[n - 1];
-    if (t >= L.t || n === 1) { o.set(L.a); const e = clamp(t - L.t, 0, 260) / 1000, d = L.a[4] * e; o[0] += Math.sin(L.a[3]) * d; o[2] += Math.cos(L.a[3]) * d; if (TR) o[10] += d / TR.ds; return o; }
+    if (t >= L.t || n === 1) { o.set(L.a); const e = clamp(t - L.t, 0, 260) / 1000, d = L.a[4] * e; o[0] += Math.sin(L.a[3]) * d; o[2] += Math.cos(L.a[3]) * d; if (TR) o[10] += d / TR.ds; else if (this.rail) o[10] += d; return o; }
     let i = n - 2; while (i > 0 && b[i].t > t) i--; const p = b[i], q = b[i + 1], k = clamp((t - p.t) / (q.t - p.t || 1), 0, 1); if (Math.hypot(q.a[0] - p.a[0], q.a[2] - p.a[2]) > 30) { o.set(q.a); return o; }
     for (let j = 0; j < 11; j++) o[j] = j === 3 ? ang(p.a[3], q.a[3], k) : lerp(p.a[j], q.a[j], k); return o;
   }
@@ -24,7 +25,7 @@ export const pack = (v, prog = 0) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toF
 export function unpack(v, p) { v.x = p[0]; v.y = p[1]; v.z = p[2]; v.yaw = p[3]; v.vx = p[4]; v.steer = p[5]; v.pitch = p[6]; v.roll = p[7]; v.rpm = p[8]; v.brk = p[9] > .5; }
 
 class Net {
-  constructor() { this.L = window.LAN; this.on = false; this.host = false; this.id = 0; this.players = new Map(); this.found = new Map(); this.swaps = []; this.ready = new Set(); this.cb = {}; this.state = ''; this.world = TR ? TR.id : ''; this.last = 0; this.cop = null; this.ai = new Map(); this.look = null; }
+  constructor() { this.L = window.LAN; this.on = false; this.host = false; this.id = 0; this.players = new Map(); this.found = new Map(); this.swaps = []; this.ready = new Set(); this.cb = {}; this.state = ''; this.world = TR ? TR.id : ''; this.last = 0; this.cop = null; this.ai = new Map(); this.look = null; this.path = null; this.pc = 0; }
   get can() { return !!this.L; }
   get list() { return [...this.players.values()]; }
   get others() { return this.list.filter(p => p.id !== this.id); }
@@ -58,7 +59,7 @@ class Net {
       const p = this.add({ ...m, id: from }); this.L.send(from, JSON.stringify({ t: 'wel', id: from, players: this.list.map(({ id, name, car, color, look, w }) => ({ id, name, car, color, look, w })), swaps: this.swaps })); this.relay({ t: 'new', p: { id: p.id, name: p.name, car: p.car, color: p.color, look: p.look } }, from); this.fire('list'); this.fire('say', p.name + ' ist dabei'); return; }
     const P = this.host ? sender : this.players.get(who);
     switch (m.t) {
-      case 's': if (!P || P.id === this.id || !Array.isArray(m.d)) return; P.w = typeof m.w === 'string' ? m.w : null; P.mot.push(num(m.k, 0, 1e12), m.d); { const r = Number.isInteger(m.r) ? m.r : -1, was = P.ride; P.ride = r; if (was !== r && (was === this.id || r === this.id)) this.fire('ride', P, r === this.id, Array.isArray(m.f) && m.f[5] > 0); } P.craft = Number.isInteger(m.c) ? clamp(m.c, -2, 299) : -1; P.foot = Array.isArray(m.f) ? m.f.slice(0, 6).map(v => num(v, -1e6, 1e6)) : null; if (this.host) this.relay({ ...m, i: from }, from); return;
+      case 's': if (!P || P.id === this.id || !Array.isArray(m.d)) return; P.w = typeof m.w === 'string' ? m.w : null; P.mot.push(num(m.k, 0, 1e12), m.d); { const r = Number.isInteger(m.r) ? m.r : -1, was = P.ride; P.ride = r; if (was !== r && (was === this.id || r === this.id)) this.fire('ride', P, r === this.id, Array.isArray(m.f) && m.f[5] > 0); } P.craft = Number.isInteger(m.c) ? clamp(m.c, -2, 299) : -1; if (m.p) { const q = swapTrain({ tr: m.p, h: 0 }); if (q) { if (P.path && P.path.q !== q.q) P.path0 = P.path; P.path = q; P.pathOf = m.c; } } P.foot = Array.isArray(m.f) ? m.f.slice(0, 6).map(v => num(v, -1e6, 1e6)) : null; if (this.host) this.relay({ ...m, i: from }, from); return;
       case 'v': { if (!P || P.id === this.id || !Array.isArray(m.l)) return; const seen = new Set(); for (const r of m.l.slice(0, 14)) { if (!Array.isArray(r) || !(r[0] >= 0 && r[0] < 14)) continue; const i = r[0] | 0; seen.add(i); let q = P.tr.get(i); if (!q) P.tr.set(i, q = new Motion()); q.push(num(m.k, 0, 1e12), r.slice(1)); } for (const i of P.tr.keys()) if (!seen.has(i)) P.tr.delete(i); if (this.host) this.relay({ ...m, i: from }, from); return; }
       case 'a': if (this.host || !Array.isArray(m.a)) return; for (const r of m.a.slice(0, 8)) { let q = this.ai.get(r[0]); if (!q) this.ai.set(r[0], q = new Motion()); q.push(num(m.k, 0, 1e12), r.slice(1)); } return;
       case 'me': if (!P) return; P.car = okCar(m.car); P.color = okCol(m.color); if (m.look) P.look = cleanLook(m.look); if (this.host) this.relay({ t: 'me', i: from, car: P.car, color: P.color, look: P.look }, from); this.fire('car', P); this.fire('list'); return;
@@ -80,9 +81,9 @@ class Net {
       case 'again': this.fire('again', num(m.d, 3, 12)); return;
     }
   }
-  cleanSwap(s) { const L = s?.left, T = s?.take; return { take: Array.isArray(T) ? [num(T[0], -1e6, 1e6), num(T[1], -1e6, 1e6)] : null, left: L ? { id: okCar(L.id), color: okCol(L.color), x: num(L.x, -1e6, 1e6), z: num(L.z, -1e6, 1e6), yaw: num(L.yaw, -100, 100) } : null, craft: Array.isArray(s?.craft) ? [num(s.craft[0], 0, 299) | 0, ...s.craft.slice(1, 5).map(v => num(v, -1e6, 1e6))] : null }; }
+  cleanSwap(s) { const L = s?.left, T = s?.take, R = s?.tr ? swapTrain(s) : null, mark = a => { if (R) a.tr = R; return a; }; return { take: Array.isArray(T) ? [num(T[0], -1e6, 1e6), num(T[1], -1e6, 1e6)] : null, left: L ? { id: okCar(L.id), color: okCol(L.color), x: num(L.x, -1e6, 1e6), z: num(L.z, -1e6, 1e6), yaw: num(L.yaw, -100, 100) } : null, craft: Array.isArray(s?.craft) ? mark([num(s.craft[0], 0, 299) | 0, ...s.craft.slice(1, 5).map(v => num(v, -1e6, 1e6))]) : null }; }
   // 20 Meldungen je Sekunde
   get rider() { return this.others.find(p => p.ride === this.id); } // wer bei mir mitfährt
-  tick(mine, foot, ai, craft = -1, ride = -1, cars) { if (!this.on || this.players.size < 2) return; const now = performance.now(); if (now - this.last < 48) return; this.last = now; const m = this.me(); if (m) m.w = this.world; const k = Math.round(now); this.toAll({ t: 's', i: this.id, k, w: this.world, d: mine, ...(craft === -1 ? {} : { c: craft }), ...(ride < 0 ? {} : { r: ride }), ...(foot ? { f: foot } : {}) }); if (this.host && ai?.length) this.toAll({ t: 'a', k, a: ai }); if (cars && this.rider && (this.odd = !this.odd)) this.toAll({ t: 'v', i: this.id, k, l: cars() }); }
+  tick(mine, foot, ai, craft = -1, ride = -1, cars) { if (!this.on || this.players.size < 2) return; const now = performance.now(); if (now - this.last < 48) return; this.last = now; const m = this.me(); if (m) { m.w = this.world; m.ride = ride; } const key = this.path ? craft + '/' + mine[5] : ''; if (key !== this.pk) { this.pk = key; this.pc = 0; } const k = Math.round(now); this.toAll({ t: 's', i: this.id, k, w: this.world, d: mine, ...(craft === -1 ? {} : { c: craft }), ...(ride < 0 ? {} : { r: ride }), ...(foot ? { f: foot } : {}), ...(this.path && this.pc++ % 5 === 0 ? { p: this.path() } : {}) }); if (this.host && ai?.length) this.toAll({ t: 'a', k, a: ai }); if (cars && this.rider && (this.odd = !this.odd)) this.toAll({ t: 'v', i: this.id, k, l: cars() }); }
 }
 export const NET = new Net();

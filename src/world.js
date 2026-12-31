@@ -2,6 +2,7 @@
 import { TRACKS, LOAD } from './data/tracks.js';
 import { PIERLIST, PIERROADS } from './data/piers.js';
 import { AIRPORTS } from './data/airports.js';
+import { STATIONS, LINES } from './data/rails.js';
 import { clamp, lerp, smooth, noise, hash } from './util.js';
 // Auftrag für diesen Start: ohne Eintrag die Schweiz, sonst eine Rennstrecke (gilt genau einmal)
 const takeJob = () => { let s = null; try { s = localStorage.getItem('lts.job'); localStorage.removeItem('lts.job'); } catch {} if (!s && window.name.startsWith('{')) s = window.name; window.name = ''; try { s = JSON.parse(s); } catch { s = null; } const U = new URLSearchParams(location.search), u = U.get('track'); if (u) s = { ...s, track: u, ...(U.get('car') ? { car: U.get('car') } : {}) }; return s && (LOAD[s.track] || s.net) ? s : null; };
@@ -19,7 +20,14 @@ export function pavedAt(x, z) { const a = airAt(x, z); if (!a) return null; cons
 export const PIERS = W.track ? [] : PIERLIST.map(([x, z, yaw, y, li]) => ({ x, z, yaw, y, li, L: 18, D: .62, sn: Math.sin(yaw), cs: Math.cos(yaw) }));
 export const pierPos = (p, u, v) => ({ x: p.x + p.sn * u - p.cs * v, z: p.z + p.cs * u + p.sn * v });
 export function pierAt(x, z, m = 0) { for (const p of PIERS) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx) > 19 + m || Math.abs(dz) > 19 + m) continue; const u = dx * p.sn + dz * p.cs; if (u > -5.6 - m && u < p.L + m && Math.abs(-dx * p.cs + dz * p.sn) < 1.2 + m) return p; } return null; }
-const level = (x, z, h) => { for (const a of AIR) { const m = a.pad ? 34 : 105, dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; const e = Math.max(Math.abs(dx * a.sn + dz * a.cs) - a.L / 2, 0), f = Math.max(Math.abs(-dx * a.cs + dz * a.sn) - a.B / 2, 0), d = Math.hypot(e, f); if (d < m) return lerp(a.y - .3, h, smooth(a.pad ? 2 : 22, m, d)); } return h; };
+/* ---------- Bahn: Bahnhöfe (u entlang der Gleise, v nach rechts) und Linien (F: 0 Boden, 1 Brücke, 2 Tunnel) ---------- */
+export const PLAT = 35, THROAT = 50, SHALF = PLAT + THROAT; // halbe Perronlänge, Weichenzone, halbe Bahnhofslänge
+export const STN = W.track ? [] : STATIONS.map((s, id) => ({ ...s, id, sn: Math.sin(s.yaw), cs: Math.cos(s.yaw), out: { 1: [], '-1': [] } }));
+export const stnPos = (s, u, v) => ({ x: s.x + s.sn * u - s.cs * v, z: s.z + s.cs * u + s.sn * v });
+const stnUV = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return [dx * s.sn + dz * s.cs, (-dx * s.cs + dz * s.sn) * s.side]; }; // v hier positiv zur Gebäudeseite
+export const RAILS = W.track ? [] : LINES.map((l, id) => { const n = l.p.length / 4, A = () => new Float32Array(n), r = { id, rail: 1, a: l.a, b: l.b, ea: l.ea, eb: l.eb, sa: STN.find(s => s.n === l.a), sb: STN.find(s => s.n === l.b), n, X: A(), Y: A(), Z: A(), S: A(), B: A(), F: new Uint8Array(n), cross: l.X, tun: [], hw: 4.4 }; for (let i = 0; i < n; i++) { r.X[i] = l.p[i * 4]; r.Y[i] = l.p[i * 4 + 1]; r.Z[i] = l.p[i * 4 + 2]; r.F[i] = l.p[i * 4 + 3]; r.B[i] = r.F[i] === 1 ? 1 : 0; r.S[i] = i ? r.S[i - 1] + Math.hypot(r.X[i] - r.X[i - 1], r.Z[i] - r.Z[i - 1]) : 0; } r.len = r.S[n - 1]; for (let i = 0; i < n;) { let j = i; while (j < n && r.F[j] === 2) j++; if (j > i) r.tun.push([r.S[i], r.S[j - 1]]); i = j + 1; } r.sa.out[r.ea].push(r); r.sb.out[r.eb].push(r); return r; });
+export const inTunnel = (r, s, m = 0) => r.tun.some(t => s > t[0] + m && s < t[1] - m);
+const level = (x, z, h) => { for (const a of STN) { const dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > 130 || Math.abs(dz) > 130) continue; const [u, v] = stnUV(a, x, z), d = Math.hypot(Math.max(Math.abs(u) - SHALF - 2, 0), v > 0 ? Math.max(v - 25, 0) : Math.max(-v - 14.5, 0)); if (d < 26) h = lerp(a.y - .5, h, smooth(3, 26, d)); } for (const a of AIR) { const m = a.pad ? 34 : 105, dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; const e = Math.max(Math.abs(dx * a.sn + dz * a.cs) - a.L / 2, 0), f = Math.max(Math.abs(-dx * a.cs + dz * a.sn) - a.B / 2, 0), d = Math.hypot(e, f); if (d < m) return lerp(a.y - .3, h, smooth(a.pad ? 2 : 22, m, d)); } return h; };
 const { nx: NX, nz: NZ, c: C, x0: X0, z0: Z0 } = W;
 export const SIZE = { x0: X0, z0: Z0, x1: X0 + NX * C, z1: Z0 + NZ * C };
 let H, MASK;
@@ -45,7 +53,7 @@ function matterhorn(x, z) { // markante Pyramide mit vier Graten und schiefem Gi
   let u = x - MH[0], v = z - MH[1]; const d = Math.hypot(u, v); if (d > 270) return -1; const t = 1 - d / 270; u += t * t * 20 + (noise(x / 55, z / 55, 78) - .5) * 44 * (1 - t); v += (noise(x / 55, z / 55, 79) - .5) * 44 * (1 - t); const c = .82, s = .57, a = Math.abs(u * c - v * s), b = Math.abs(u * s + v * c), q = (Math.max(a, b) * .42 + (a + b) * .62) / 235;
   return 100 + 262 * Math.pow(Math.max(0, 1 - q), 1.28) + (.5 - Math.abs(noise(x / 24, z / 24, 77) - .5) * 2) * 22 * (1 - t * .75);
 }
-function natural(x, z) { return AIR.length ? level(x, z, relief(x, z)) : relief(x, z); }
+function natural(x, z) { return AIR.length || STN.length ? level(x, z, relief(x, z)) : relief(x, z); }
 function relief(x, z) {
   let h = dem(x, z); if (TR) return h; const mh = Math.abs(x - MH[0]) < 270 && Math.abs(z - MH[1]) < 270 ? matterhorn(x, z) : -1;
   if (mh > h) { const zc = W.cities[5], k = smooth(zc.r * .72, zc.r * 1.02, Math.hypot(x - zc.x, z - zc.z)); return h + (mh - h) * k; }
@@ -58,6 +66,10 @@ function relief(x, z) {
 
 /* ---------- Strassen ---------- */
 export const roads = W.roads.map((r, id) => { const n = r.p.length / 3, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), S = new Float32Array(n), B = new Float32Array(n); for (let i = 0; i < n; i++) { X[i] = r.p[i * 3]; Y[i] = r.p[i * 3 + 1]; Z[i] = r.p[i * 3 + 2]; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : 0; } return { id, a: r.a, b: r.b, k: r.k, hw: r.w / 2, n, X, Y, Z, S, B, len: S[n - 1] }; });
+// Bahnübergänge: Strasse auf Gleishöhe bringen; Übergänge nebeneinander liegender Linien gehören zusammen
+export const XING = []; for (const l of RAILS) for (const [rid, rs, s, y] of l.cross) { const r = roads[rid]; let i = 0; while (i < r.n - 2 && r.S[i + 1] < rs) i++; const t = (rs - r.S[i]) / (r.S[i + 1] - r.S[i] || 1), yr = lerp(r.Y[i], r.Y[i + 1], t), D = y - yr, sn = Math.abs(Math.sin(Math.atan2(r.X[i + 1] - r.X[i], r.Z[i + 1] - r.Z[i]) - (() => { let j = 0; while (j < l.n - 2 && l.S[j + 1] < s) j++; return Math.atan2(l.X[j + 1] - l.X[j], l.Z[j + 1] - l.Z[j]); })())), hw = Math.min(26, 5 / Math.max(.2, sn));
+  const F = r.k === 0 && Math.abs(r.Y[Math.min(i + 2, r.n - 1)] - r.Y[Math.max(0, i - 2)]) / (r.S[Math.min(i + 2, r.n - 1)] - r.S[Math.max(0, i - 2)]) > .09 ? clamp((Math.min(rs, r.len - rs) - hw) * .7, 26, 64) : 26; for (let k = 0; k < r.n; k++) { const d = Math.abs(r.S[k] - rs), e = r.k === 2 ? 0 : smooth(0, 9, Math.min(r.S[k], r.len - r.S[k])), w = (1 - smooth(hw + 3, hw + 20 + Math.abs(D) * 9, d)) * e, f = (1 - smooth(hw, hw + F, d)) * e; if (w > 0 || f > 0) r.Y[k] += D * w - (r.Y[k] - yr) * f; }
+  const q = XING.find(q => q.r === r && Math.abs(q.s - rs) < q.hw + hw + 6); if (q) { const a = Math.min(q.s - q.hw, rs - hw), b = Math.max(q.s + q.hw, rs + hw); q.s = (a + b) / 2; q.hw = (b - a) / 2; q.on.push([l.id, s]); } else XING.push({ r, s: rs, hw, y, on: [[l.id, s]] }); }
 /* ---------- Rennstrecke ---------- */
 export const TR = W.track || null; // Verlauf in gleichen Schritten: X, Y, Z, Tangente (tx,tz), rechts = (-tz,tx)
 function indexTrack() {
@@ -78,6 +90,7 @@ const G = 32, REACH = 58, gx = Math.ceil(NX * C / G), gz = Math.ceil(NZ * C / G)
 const segR = [], segI = [];
 function indexRoads() {
   for (const r of roads) for (let i = 0; i < r.n; i++) { const f = r.Y[i] - natural(r.X[i], r.Z[i]); r.B[i] = r.k || TR ? 0 : smooth(5, 7, f); }
+  for (const q of XING) for (let i = 0; i < q.r.n; i++) if (Math.abs(q.r.S[i] - q.s) < q.hw + 14) q.r.B[i] = 0; indexRails();
   const lists = new Map();
   for (const r of roads) for (let i = 0; i < r.n - 1; i++) {
     const id = segR.length; segR.push(r.id); segI.push(i);
@@ -105,16 +118,27 @@ function near(x, z) {
   }
   return nN;
 }
+// Gleise: nächster Punkt je Linie, ohne die Stücke tief im Tunnel
+const railCells = new Map(), rK = (x, z) => Math.floor((x - X0) / G) * 4096 + Math.floor((z - Z0) / G), RR = 34; let rN = 0; const rD = new Float32Array(16), rY = new Float32Array(16), rB = new Float32Array(16), rL = new Int32Array(16), rSs = new Float32Array(16);
+function indexRails() { for (const r of RAILS) for (let i = 0; i < r.n - 1; i++) { if (inTunnel(r, r.S[i], 6) && inTunnel(r, r.S[i + 1], 6)) continue; const x0 = Math.min(r.X[i], r.X[i + 1]) - RR, x1 = Math.max(r.X[i], r.X[i + 1]) + RR, z0 = Math.min(r.Z[i], r.Z[i + 1]) - RR, z1 = Math.max(r.Z[i], r.Z[i + 1]) + RR; for (let a = Math.floor((x0 - X0) / G); a <= Math.floor((x1 - X0) / G); a++) for (let b = Math.floor((z0 - Z0) / G); b <= Math.floor((z1 - Z0) / G); b++) { const k = a * 4096 + b; let l = railCells.get(k); if (!l) railCells.set(k, l = []); l.push(r, i); } } }
+function nearRail(x, z) { rN = 0; const l = railCells.get(rK(x, z)); if (!l) return 0; for (let e = 0; e < l.length; e += 2) { const r = l[e], i = l[e + 1], ax = r.X[i], az = r.Z[i], dx = r.X[i + 1] - ax, dz = r.Z[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d > RR) continue; const s = r.S[i] + (r.S[i + 1] - r.S[i]) * t; if (r.tun.length && inTunnel(r, s, 4.5)) continue; let j = -1; for (let m = 0; m < rN; m++) if (rL[m] === r.id) j = m; if (j < 0) { if (rN > 15) continue; j = rN++; rL[j] = r.id; rD[j] = 1e9; } if (d < rD[j]) { rD[j] = d; rY[j] = lerp(r.Y[i], r.Y[i + 1], t); rB[j] = lerp(r.B[i], r.B[i + 1], t); rSs[j] = s; } } return rN; }
+export function railDist(x, z, bridge = true) { let d = 1e9; if (!STN.length) return d; nearRail(x, z); for (let m = 0; m < rN; m++) if (bridge || rB[m] < .5) { const L = RAILS[rL[m]].tun; d = Math.min(d, rD[m] - (L.length && L.some(t => Math.abs(rSs[m] - t[0]) < 16 || Math.abs(rSs[m] - t[1]) < 16) ? 14 : 4.4)); } for (const a of STN) if (Math.abs(x - a.x) < 120 && Math.abs(z - a.z) < 120) { const [u, v] = stnUV(a, x, z), wide = Math.abs(u) < PLAT + 9; d = Math.min(d, Math.hypot(Math.max(Math.abs(u) - (wide ? PLAT + 9 : SHALF), 0), v > 0 ? Math.max(v - (wide ? 23 : 4.5), 0) : Math.max(-v - 12.5, 0))); } return d; }
+export const nearestRail = (x, z) => { nearRail(x, z); let b = -1; for (let m = 0; m < rN; m++) if (b < 0 || rD[m] < rD[b]) b = m; return b < 0 ? null : { r: RAILS[rL[b]], d: rD[b], y: rY[b], s: rSs[b], b: rB[b] }; };
+export const clearDist = (x, z) => Math.min(roadDist(x, z), railDist(x, z));
+export function stationAt(x, z, m = 0) { for (const a of STN) if (Math.abs(x - a.x) < 130 && Math.abs(z - a.z) < 130) { const [u, v] = stnUV(a, x, z); if (Math.abs(u) < SHALF + m && v < 25 + m && v > -14 - m) return a; } return null; }
+// Perrons: seitlich am Gebäude und zwischen zweitem und drittem Gleis
+export const PDY = .36; export function platAt(x, z) { for (const a of STN) if (Math.abs(x - a.x) < 60 && Math.abs(z - a.z) < 60) { const [u, v] = stnUV(a, x, z); if (Math.abs(u) < PLAT && (v > 3.75 && v < 8.4 || v < -3.75 && v > -8.35)) return a; } return null; }
 export function roadDist(x, z, skip = -1, kindMax = 9) { near(x, z); let d = 1e9; for (let m = 0; m < nN; m++) if (nR[m] !== skip && roads[nR[m]].k <= kindMax) d = Math.min(d, nD[m] - roads[nR[m]].hw); return d; }
 export function nearestRoad(x, z, main) { near(x, z); let b = -1; for (let m = 0; m < nN; m++) if ((!main || roads[nR[m]].k === 0) && (b < 0 || nD[m] < nD[b])) b = m; if (b < 0) return null; const r = roads[nR[b]], i = nI[b]; return { r, i, t: nT[b], d: nD[b], y: nY[b], s: lerp(r.S[i], r.S[i + 1], nT[b]), b: nB[b] }; }
 export function height(x, z, cell = 4) {
-  let h = natural(x, z); if (!near(x, z)) return h;
+  let h = natural(x, z); const nr = STN.length ? nearRail(x, z) : 0; if (!near(x, z) && !nr) return h;
   const mg = cell * 1.45 + .6 + FLAT; let hi = 1e9, lo = -1e9, w = 0, sy = 0, sb = 0;
   for (let m = 0; m < nN; m++) {
     const e = nD[m] - roads[nR[m]].hw - mg, y = nY[m] - .3 - (cell > 4 ? cell * .06 : 0), b = nB[m];
     if (e <= 0) { const q = e * e + .01; w += q; sy += q * y; sb += q * b; }
     else { hi = Math.min(hi, y + e * 1.15); if (b < .99) lo = Math.max(lo, y - e * .62 - b * 40); }
   }
+  for (let m = 0; m < nr; m++) { const e = rD[m] - 4.4 - cell * 1.45 - .4, y = rY[m] - .5 - (cell > 4 ? cell * .06 : 0), b = rB[m]; if (e <= 0) { const q = (e * e + .01) * .6; w += q; sy += q * y; sb += q * b; } else { hi = Math.min(hi, y + e * 1.25); if (b < .99) lo = Math.max(lo, y - e * .7 - b * 40); } }
   let c = h; if (c > hi) c = hi; if (c < lo) c = lo;
   if (w > 0) { sy /= w; sb /= w; c = lerp(sy, Math.min(h, sy), sb); }
   return c;
@@ -124,13 +148,14 @@ const gi = { y: 0, t: 0, d: 0, bridge: 0 };
 export function ground(x, z, out = gi) {
   if (PIERS.length) { const p = pierAt(x, z); if (p) { out.y = Math.max(p.y + p.D, height(x, z, 4)); out.t = 1; out.d = 5; out.bridge = 0; return out; } }
   if (AIR.length) { const a = pavedAt(x, z); if (a) { out.y = a.y; out.t = 1; out.d = 5; out.bridge = 0; return out; } }
+  if (STN.length) { const p = platAt(x, z); if (p) { out.y = p.y + PDY; out.t = 1; out.d = 5; out.bridge = 0; return out; } }
   near(x, z); let w = 0, sy = 0, sb = 0, e0 = 1e9;
   for (let m = 0; m < nN; m++) { const e = nD[m] - roads[nR[m]].hw - 1.0 - KERB; if (e < e0) e0 = e; if (e < 0) { const q = e * e + .001; w += q; sy += q * nY[m]; sb += q * nB[m]; } }
   out.d = e0 + 1 + KERB; out.bridge = w ? sb / w : 0;
   if (e0 < -.8) { out.y = sy / w; out.t = 1; return out; }
   const rs = w ? sy / w : 0, h = height(x, z, 4); out.t = 0;
   if (e0 < 1.4 && nN) { let y = rs; if (!w) { let b = 0; for (let m = 1; m < nN; m++) if (nD[m] - roads[nR[m]].hw < nD[b] - roads[nR[b]].hw) b = m; y = nY[b]; } out.y = lerp(y, h, smooth(-.8, 1.4, e0)); } else out.y = h;
-  return out;
+  if (STN.length && nearRail(x, z)) for (let m = 0; m < rN; m++) if (rB[m] < .02 && rD[m] < 4.6 && !stationAt(x, z, 2)) out.y = Math.max(out.y, lerp(rY[m] - .16, h, smooth(3.6, 4.6, rD[m]))); return out;
 }
 export function roadPos(r, s, off, out) { // Position auf Strasse; off>0 = rechts in Richtung steigender s
   s = clamp(s, 0, r.len); let i = clamp(Math.floor(s / r.len * (r.n - 1)), 0, r.n - 2); while (i > 0 && r.S[i] > s) i--; while (i < r.n - 2 && r.S[i + 1] < s) i++;

@@ -1,6 +1,6 @@
 // Strassenkörper, Trottoirs, Leitplanken, Viadukte, Lawinengalerien, Schilder
 import * as THREE from 'three';
-import { roads, W, roadDist, cityAt, natH, height, lakeAt, roadPos } from './world.js';
+import { roads, W, roadDist, cityAt, natH, height, lakeAt, roadPos, railDist } from './world.js';
 import { Geo, smooth, lerp, rng } from './util.js';
 import { CELL, cellUV } from './textures.js';
 const T = 640;
@@ -20,7 +20,7 @@ export function buildRoads(scene, tex, facade, items) {
       for (const [a, b] of [[-hw, 0], [0, hw]]) { const k = g.count; const q = [P(r, i, a, lift), P(r, i, b, lift), P(r, i + 1, b, lift), P(r, i + 1, a, lift)], ua = a / hw / 2 + .5, ub = b / hw / 2 + .5; for (const s of q) { g.p.push(...s); g.n.push(0, 1, 0); } g.u.push(ua, v0, ub, v0, ub, v1, ua, v1); g.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
       const br = (r.B[i] + r.B[i + 1]) / 2;
       for (const s of [-1, 1]) {
-        const e0 = P(r, i, s * (hw + 1.2)), e1 = P(r, i + 1, s * (hw + 1.2)), mx = (e0[0] + e1[0]) / 2, mz = (e0[2] + e1[2]) / 2, od = roadDist(mx, mz, r.id); if (od < .9) continue;
+        const e0 = P(r, i, s * (hw + 1.2)), e1 = P(r, i + 1, s * (hw + 1.2)), mx = (e0[0] + e1[0]) / 2, mz = (e0[2] + e1[2]) / 2, od = Math.min(roadDist(mx, mz, r.id), railDist(mx, mz, false)); if (od < .9) continue;
         const Q = (G, o0, y0, o1, y1, uv) => { const a = P(r, i, s * o0, y0), b = P(r, i, s * o1, y1), c = P(r, i + 1, s * o1, y1), d = P(r, i + 1, s * o0, y0); s > 0 ? G.quad(a, b, c, d, [uv[0], uv[1], uv[2], uv[3]]) : G.quad(b, a, d, c, [uv[2], uv[1], uv[0], uv[3]]); };
         const inner = r.k === 2 && s < 0; // Innenseite des Kreisels
         if (br > .3) { r.rail[s > 0 ? 1 : 0][i] = 1; // Viadukt
