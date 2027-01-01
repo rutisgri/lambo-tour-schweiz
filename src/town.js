@@ -1,6 +1,6 @@
 // Echte Ortschaften: Häuser mit ihrem wirklichen Grundriss, Ufermauern, Wahrzeichen und Kirchen an ihrer Lage
 import * as THREE from 'three';
-import { TOWN, townAt, townLevel, wet, height, terrainH, roadDist, nearestRoad, built } from './world.js';
+import { rivS, TOWN, townAt, townLevel, wet, height, terrainH, roadDist, nearestRoad, built } from './world.js';
 import { CELL as C } from './textures.js';
 import { addBox, landmark } from './city.js';
 import { rng, pick, clamp, hash } from './util.js';
@@ -88,7 +88,7 @@ function quay(g, t, line) {
   if (sd < 0) P.reverse(); // Wasser liegt jetzt rechts: (-dz, dx)
   for (let i = 0; i < N; i++) { const a = i ? P[i - 1] : closed ? P[N - 2] : P[0], b = i < N - 1 ? P[i + 1] : closed ? P[1] : P[N - 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, [x, z] = P[i], lv = townLevel(t, x, z), q = nearestRoad(x, z), rd = q ? q.d - q.r.hw : 99; let y = Math.max(terrainH(x - nx * 1.1, z - nz * 1.1), lv + .7) + .12, rail = Math.hypot(x - t.x, z - t.z) < t.c.r * 1.12 && y > lv + 1.1; if (rd < (q?.r.wk || 0) + 1.4) { rail = false; if (q.b > .25) y = Math.min(y, q.y - .5); } V.push({ x, z, nx, nz, lv, y, rail }); }
   g.k = [255, 255, 255]; g.s = 0; let s = 0; const at = (v, o, y) => [v.x + v.nx * o, y, v.z + v.nz * o];
-  for (let i = 0; i < N - 1; i++) { const a = V[i], b = V[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), s0 = s / 3.4, s1 = (s + l) / 3.4; s += l; const r = a.rail && b.rail, h = r ? .82 : 0, ha = (a.y - a.lv + 1.6) / 3.4; g.q(at(a, 0, a.lv - 1.6), at(b, 0, b.lv - 1.6), at(b, 0, b.y + h), at(a, 0, a.y + h), C.stone, s0, 0, s1, ha + h / 3.4);
+  for (let i = 0; i < N - 1; i++) { const a = V[i], b = V[i + 1]; if (rivS((a.x + b.x) / 2, (a.z + b.z) / 2) > 1.5) continue; const l = Math.hypot(b.x - a.x, b.z - a.z), s0 = s / 3.4, s1 = (s + l) / 3.4; s += l; const r = a.rail && b.rail, h = r ? .82 : 0, ha = (a.y - a.lv + 1.6) / 3.4; g.q(at(a, 0, a.lv - 1.6), at(b, 0, b.lv - 1.6), at(b, 0, b.y + h), at(a, 0, a.y + h), C.stone, s0, 0, s1, ha + h / 3.4);
     if (r) { g.q(at(a, .06, a.y + h), at(b, .06, b.y + h), at(b, -.42, b.y + h), at(a, -.42, a.y + h), C.concrete, s0, 0, s1, .15); g.q(at(b, -.36, b.y - .5), at(a, -.36, a.y - .5), at(a, -.36, a.y + h), at(b, -.36, b.y + h), C.stone, s0, 0, s1, .4); addBox({ x: (a.x + b.x) / 2 - (a.nx + b.nx) * .09, z: (a.z + b.z) / 2 - (a.nz + b.nz) * .09, y: (a.y + b.y) / 2 - .3, r: Math.atan2(b.x - a.x, b.z - a.z), w: .42, d: l + .05, h: 1.1, low: 1 }); }
     g.q(at(a, 0, a.y + .01), at(b, 0, b.y + .01), at(b, -1.7, b.y + .01), at(a, -1.7, a.y + .01), C.cobble, s0, 0, s1, .5); }
 }

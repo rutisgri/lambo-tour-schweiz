@@ -1,6 +1,6 @@
 // Gelände mit Detailstufen
 import * as THREE from 'three';
-import { terrainH, SIZE, W, forest, lakeNear, cityAt, TR, farm, airAt, snowAt, wet, built, TOWN, townLevel } from './world.js';
+import { rivS, terrainH, SIZE, W, forest, lakeNear, cityAt, TR, farm, airAt, snowAt, wet, built, TOWN, townLevel } from './world.js';
 import { clamp, smooth } from './util.js';
 import { groundTextures, waterNormal } from './textures.js';
 const N = 40, SK = 1;
@@ -56,7 +56,7 @@ export class Terrain {
       const a = clamp(i - 1, 0, N), b = clamp(j - 1, 0, N), k = (b + 1) * K + a + 1, o = j * M + i, x = n.x + a * c, z = n.z + b * c; let y = H[k]; const dx = H[k - 1] - H[k + 1], dz = H[k - K] - H[k + K], l = Math.hypot(dx, dz, 2 * c);
       const sk = a !== i - 1 || b !== j - 1; y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       P[o * 3] = x; P[o * 3 + 1] = sk ? y - c * 2.2 - 1 : y; P[o * 3 + 2] = z; Q[o * 3] = dx / l; Q[o * 3 + 1] = 2 * c / l; Q[o * 3 + 2] = dz / l;
-      const f = forest(x, z, y), C = cityAt(x, z), u = smooth(C.c.r * 1.12, C.c.r * .8, C.d), up = 2 * c / l, ly = lakeNear(x, z, 30); B[o * 4] = 255 * f * (1 - u) * smooth(.55, .75, up); B[o * 4 + 1] = 255 * (TR ? farm(x, z) : airAt(x, z, 12) ? 0 : smooth(48, 30, y)) * smooth(.955, .985, up) * (1 - f) * (1 - u); { const q = snowAt(x, z); B[o * 4 + 2] = 255 * (q.g > 0 ? Math.max(q.s * .6, .6 + .4 * q.g) : q.s * .6); V[o] = q.v; if (q.s > .5) B[o * 4 + 1] = 0; } B[o * 4 + 3] = 255 * smooth(1.5, .5, y - ly); if (tw) { const s = wet(x, z); Sx[o * 2] = s; Sx[o * 2 + 1] = smooth(.06, .34, built(x, z)); if (s > -60) B[o * 4 + 3] = 0; } else Sx[o * 2 + 1] = 0;
+      const f = forest(x, z, y), C = cityAt(x, z), u = smooth(C.c.r * 1.12, C.c.r * .8, C.d), up = 2 * c / l, ly = lakeNear(x, z, 30); B[o * 4] = 255 * f * (1 - u) * smooth(.55, .75, up); B[o * 4 + 1] = 255 * (TR ? farm(x, z) : airAt(x, z, 12) ? 0 : smooth(48, 30, y)) * smooth(.955, .985, up) * (1 - f) * (1 - u); { const q = snowAt(x, z); B[o * 4 + 2] = 255 * (q.g > 0 ? Math.max(q.s * .6, .6 + .4 * q.g) : q.s * .6); V[o] = q.v; if (q.s > .5) B[o * 4 + 1] = 0; } { const rs = TR ? -99 : rivS(x, z); B[o * 4 + 3] = 255 * smooth(1.5, .5, y - ly) * (rs > -46 ? smooth(-5.5, -2, rs) : 1); } if (tw) { const s = wet(x, z); Sx[o * 2] = s; Sx[o * 2 + 1] = smooth(.06, .34, built(x, z)); if (s > -60) B[o * 4 + 3] = 0; } else Sx[o * 2 + 1] = 0;
     } if (j % 4 === 0) yield; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3)); g.setAttribute('aB', new THREE.BufferAttribute(B, 4, true)); g.setAttribute('aS', new THREE.BufferAttribute(Sx, 2)); g.setAttribute('aP', new THREE.BufferAttribute(V, 1)); g.setIndex(idx);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(n.x + n.s / 2, (y0 + y1) / 2, n.z + n.s / 2), Math.hypot(n.s * .71, (y1 - y0) / 2 + 5));
