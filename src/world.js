@@ -3,6 +3,7 @@ import { TRACKS, LOAD } from './data/tracks.js';
 import { PIERLIST, PIERROADS } from './data/piers.js';
 import { ICEAT } from './data/ice.js';
 import { SOCAT } from './data/soccer.js';
+import { TENAT } from './data/tennis.js';
 import { AIRPORTS } from './data/airports.js';
 import { STATIONS, LINES } from './data/rails.js';
 import { clamp, lerp, smooth, noise, hash } from './util.js';
@@ -32,7 +33,7 @@ if (!W.track) PIERROADS.forEach((p, i) => W.roads.push({ a: 'Bootssteg', b: Stri
 initSki(W.track); for (const a of AREAS) W.roads.push({ a: 'Skigebiet', b: a.n, k: 1, w: 5.8, p: a.road });
 /* ---------- Eisstadion Chur, Fussballstadion Schaffhausen: u entlang des Feldes, v nach rechts (weg von der Strasse) ---------- */
 const site = (a, o) => { const s = { ...a, ...o, cs: Math.cos(a.yaw), sn: Math.sin(a.yaw) }; s.R = Math.hypot(s.U, s.V) + 20; W.roads.push({ a: s.title, b: s.n, k: 1, w: 5.8, p: s.road }); return s; };
-export const ICE = W.track ? null : site(ICEAT, { n: 'Chur', title: 'Eisstadion', U: 36, V: 22 }), SOC = W.track ? null : site(SOCAT, { n: 'Schaffhausen', title: 'Fussballstadion', U: 47, V: 35 }), SITES = ICE ? [ICE, SOC] : [];
+export const ICE = W.track ? null : site(ICEAT, { n: 'Chur', title: 'Eisstadion', U: 36, V: 22 }), SOC = W.track ? null : site(SOCAT, { n: 'Schaffhausen', title: 'Fussballstadion', U: 47, V: 35 }), TEN = W.track ? null : site(TENAT, { n: 'Basel', title: 'Tennisanlage', U: 31, V: 17 }), SITES = ICE ? [ICE, SOC, TEN] : [];
 export const sitePos = (s, u, v) => ({ x: s.x + s.sn * u - s.cs * v, z: s.z + s.cs * u + s.sn * v }), siteUV = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return [dx * s.sn + dz * s.cs, -dx * s.cs + dz * s.sn]; };
 export const icePos = (u, v) => sitePos(ICE, u, v), iceUV = (x, z) => siteUV(ICE, x, z);
 export function siteAt(x, z, m = 0) { for (const s of SITES) { if (Math.abs(x - s.x) > s.R + m || Math.abs(z - s.z) > s.R + m) continue; const [u, v] = siteUV(s, x, z); if (Math.abs(u) < s.U + m && v < s.V + m && v > -s.V - 4.5 - m) return s; } return null; } // Stadion und Vorplatz
