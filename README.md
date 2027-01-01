@@ -22,6 +22,7 @@
 - Tennisanlage Basel: Sandplatz am östlichen Stadtrand, auf der Karte antippbar. Hineingehen und «Tennis spielen» antippen. Einzel oder Doppel, bis 3 Spiele, ein Satz, zwei Gewinnsätze oder nur Tie-Break, mit Einstand, Vorteil, zweitem Aufschlag und Seitenwechsel. Vor dem Ball «Schlag» drücken: geschlagen wird im richtigen Moment, mit dem Regler zielt man, länger halten gibt mehr Kraft. «Lob» spielt hoch, mit dem Regler nach hinten einen Stoppball. Computergegner in drei Stufen, im WLAN gegeneinander oder miteinander.
 - Rhein: fliesst nach echten Flussdaten von Chur in den Bodensee und weiter über Schaffhausen bis Basel, mit Brücken für Strasse und Bahn. Bei Neuhausen stürzt er über den Rheinfall, mit Felsen, Gischt und Rauschen, Schloss Laufen und einer Aussichtsterrasse (auf der Karte antippbar). Unterhalb liegen zwei Schnellboote, mit denen man bis Basel fahren kann.
 - Traktoren: stehen an den Feldern, auf der Karte antippbar. Einsteigen, «Pflug senken» oder «Mähwerk senken» und in Bahnen fahren. Oben links steht, wie viel vom Feld fertig ist. Die bearbeitete Fläche bleibt sichtbar, auch für alle im WLAN.
+- Quads: bei jeder Stadt stehen zwei auf der Wiese, auf der Karte antippbar. Sie fahren quer durchs Gelände und springen über Kuppen, mit «Drift» rutscht das Heck. In den Skigebieten stehen Raupenquads, die im Schnee jeden Hang hinaufkommen. Im WLAN kann jemand hinten mitfahren.
 - Pferde: elf Weiden mit je vier Pferden, auf der Karte antippbar. Hingehen und «Aufsitzen». «Schneller» steigert Schritt, Trab und Galopp, «Langsamer» bremst, «Sprung» setzt über den Zaun. Absteigen geht überall.
 - Zu zweit unterwegs: Im WLAN-Spiel kann ein Mitspieler als Beifahrer ins gleiche Auto oder Fluggerät steigen. In der Luft können beide mit dem Fallschirm abspringen; springt der Pilot, übernimmt der Beifahrer.
 - Räuber und Polizist (WLAN-Spiel, wahlweise): Die Räuber fliehen mit der Beute, die Polizei fängt sie durch Berühren, bevor die Zeit abläuft.
@@ -63,6 +64,7 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/hockey.js`, `src/icegame.js`, `src/skater.js`, `src/rink.js`, `tools/hockey.mjs` | Eishockey: Regeln, Puck und Computerspieler; Anzeige, Steuerung und WLAN; Spielerfiguren; Halle; Probespiele ohne Anzeige |
 | `src/soccer.js`, `src/soccergame.js`, `src/kicker.js`, `src/stadium.js`, `tools/soccer.mjs` | Fussball: Regeln, Ball und Computerspieler; Anbindung an `icegame.js`; Spielerfiguren; Stadion; Probespiele ohne Anzeige |
 | `src/felder.js`, `src/tractor.js` | Feldraster, Weiden, gepflügte und gemähte Bahnen; Traktor mit Pflug und Mähwerk |
+| `src/quad.js` | Quad mit Rädern und Raupenquad: Fahrverhalten, Standplätze, Modell |
 | `src/tiere.js`, `src/horse.js`, `src/data/tiere.js`, `tools/tiere.mjs` | Pferde und Kühe: Fell und Gangarten; Reiten; erzeugte Modelle und ihr Bauplan |
 | `src/rail.js`, `src/railway.js`, `src/railmesh.js`, `src/trains.js`, `tools/rails.mjs` | Zugfahrt und Sicherung, Betrieb und Anzeige, Gleise und Bahnhöfe, Züge, Streckennetz |
 | `src/chute.js`, `src/cops.js` | Fallschirm, Räuber und Polizist |
