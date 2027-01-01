@@ -26,6 +26,7 @@
 - Rhein: fliesst nach echten Flussdaten von Chur in den Bodensee, durch den Seerhein in den Untersee und weiter über Schaffhausen bis Basel, mit Brücken für Strasse und Bahn. Bei Neuhausen stürzt er über den Rheinfall, mit Felsen, Gischt und Rauschen, Schloss Laufen und einer Aussichtsterrasse (auf der Karte antippbar). Unterhalb liegen zwei Schnellboote, mit denen man bis Basel fahren kann.
 - Munot in Schaffhausen zum Hineingehen: Tor, Gewölbehalle, gewendelte Rampe im Turm und Zinne mit Blick auf Stadt und Rhein (`src/munot.js`, `src/munotgeo.js`)
 - Löhningen SH nach echtem Ortsplan mit Rebberg und einem begehbaren Haus
+- Eigernordwand als Kletterer: 23 Stände nach der Heckmair-Route, Seil, Sicherungen, Stürze, allein mit Computerpartner oder als Seilschaft im WLAN
 - Limmat: fliesst aus dem Zürichsee mitten durch Zürich, durch die Enge bei Baden in die Aare und mit ihr in den Rhein. Mit dem Schnellboot vom See bis zum Rhein durchgehend befahrbar.
 - Traktoren: stehen an den Feldern, auf der Karte antippbar. Einsteigen, «Pflug senken» oder «Mähwerk senken» und in Bahnen fahren. Oben links steht, wie viel vom Feld fertig ist. Die bearbeitete Fläche bleibt sichtbar, auch für alle im WLAN.
 - Quads: bei jeder Stadt stehen zwei auf der Wiese, auf der Karte antippbar. Sie fahren quer durchs Gelände und springen über Kuppen, mit «Drift» rutscht das Heck. In den Skigebieten stehen Raupenquads, die im Schnee jeden Hang hinaufkommen. Im WLAN kann jemand hinten mitfahren.

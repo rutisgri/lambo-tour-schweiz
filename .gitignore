@@ -4,4 +4,3 @@ android/build/
 *.keystore
 *.apk
 vendor/
-__pycache__/
