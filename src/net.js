@@ -4,7 +4,7 @@ import { cleanLook } from './figure.js';
 import { JOB, TR } from './world.js';
 import { clamp, lerp } from './util.js';
 import { swapTrain } from './railway.js';
-export const PROTO = 11, MAXP = 4;
+export const PROTO = 12, MAXP = 4;
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0, okCar = c => ALL.some(q => q.id === c) ? c : 'sto', okCol = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1583c9', okName = s => String(s ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) || 'Gast';
 const person = p => ({ id: num(p?.id, 0, 1e6) | 0, name: okName(p?.name), car: okCar(p?.car), color: okCol(p?.color), look: cleanLook(p?.look) });
 const ang = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
@@ -66,6 +66,7 @@ class Net {
       case 'rdy': if (!P) return; P.w = typeof m.w === 'string' ? m.w : ''; if (this.host) { this.ready.add(from); this.relay({ t: 'rdy', i: from, w: P.w }, from); if (!P.w) this.L.send(from, JSON.stringify({ t: 'swaps', l: this.swaps })); this.fire('ready'); } this.fire('list'); return;
       case 'got': if (this.host && P) this.fire('got', num(m.r, 0, 1e6)); return;
       case 'ski': if (!P || P.id === this.id) return; { const q = { t: 'ski', i: P.id, k: m.k === 'go' ? 'go' : 'fin', p: num(m.p, 0, 99) | 0, d: num(m.d, 0, 9), time: num(m.time, 0, 3600) }; if (this.host) this.relay(q, from); this.fire('ski', P.id, q); } return;
+      case 'ice': if (!P || P.id === this.id || typeof m.k !== 'string') return; if (this.host) this.relay({ ...m, i: from }, from); this.fire('ice', P.id, m); return;
       case 'fin': if (this.host) { if (!P) return; m = { ...m, i: from }; this.relay(m, from); } this.fire('fin', num(m.i, 0, 1e6), num(m.time, 0, 1e6), num(m.best, 0, 1e6)); return;
       case 'swap': if (this.host) { this.swaps.push(m.s); if (this.swaps.length > 80) this.swaps.shift(); this.relay({ t: 'swap', s: m.s }, from); } this.fire('swap', this.cleanSwap(m.s)); return;
     }

@@ -20,6 +20,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec3 c=mix(hor,mid,smoot
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
+const HALL = new THREE.Vector3(.16, .97, .12);
 export class Sky {
   constructor(renderer, scene, shadow) {
     this.r = renderer; this.scene = scene; this.u = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, glow: { value: 1 }, night: { value: 0 }, time: { value: 0 } };
@@ -31,13 +32,15 @@ export class Sky {
   }
   setRange(r) { const c = this.light.shadow.camera; this.range = r; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 420; c.updateProjectionMatrix(); }
   set(id) {
-    const T = this.T = TIMES[id]; this.id = id; for (const k of ['top', 'mid', 'hor']) this.u[k].value.set(T[k]); this.u.sunC.value.set(T.sunC); this.u.sun.value.set(...T.sun).normalize(); this.u.glow.value = T.glow; this.u.night.value = T.night;
+    if (this.in) { this.id = id; this.T = TIMES[id]; this.in = false; this.set(id); this.hall(true); return; } const T = this.T = TIMES[id]; this.id = id; for (const k of ['top', 'mid', 'hor']) this.u[k].value.set(T[k]); this.u.sunC.value.set(T.sunC); this.u.sun.value.set(...T.sun).normalize(); this.u.glow.value = T.glow; this.u.night.value = T.night;
     this.light.color.set(T.sunC); this.light.intensity = T.sunI; this.scene.fog.color.set(T.fog); this.scene.fog.density = T.dens; this.r.toneMappingExposure = T.exp;
     const es = new THREE.Scene(), d = new THREE.Mesh(this.dome.geometry, this.dome.material.clone()); d.material.uniforms = this.u; const g = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(T.night > .9 ? '#0b0f12' : '#8a8768').multiplyScalar(T.night > .5 ? 1 : .8) })); g.position.y = -.9; es.add(d, g);
     const old = this.env; this.env = this.pm.fromScene(es, .01, .1, 50); this.scene.environment = this.env.texture; this.scene.environmentIntensity = T.env; old?.dispose();
   }
+  // Hallenlicht: helle Deckenlampen statt Sonne, eigene Umgebung für Spiegelungen
+  hall(on) { if (!!this.in === on) return; this.in = on; const T = this.T; if (!on) { this.set(this.id); return; } if (!this.henv) { const s = new THREE.Scene(), B = c => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), side: 2 }), m = new THREE.Mesh(new THREE.BoxGeometry(20, 7, 14), [B([.5, .48, .45]), B([.5, .48, .45]), B([.5, .42, .32]), B([.85, .9, .95]), B([.42, .4, .4]), B([.42, .4, .4])]); s.add(m); for (let i = -3; i < 4; i++) for (const z of [-4, 0, 4]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.5, .05, .5), B([9, 9, 9.4])); l.position.set(i * 2.7, 3.2, z); s.add(l); } this.henv = this.pm.fromScene(s, .02, .1, 50); } this.scene.environment = this.henv.texture; this.scene.environmentIntensity = .62; this.light.color.set('#f6f9ff'); this.light.intensity = 1.9; this.scene.fog.density = 0; this.r.toneMappingExposure = .95; }
   update(p, t) { // Schattenkamera rasterfest nachführen
-    this.u.time.value = t; const q = this.range * 2 / this.light.shadow.mapSize.x * 4, s = this.u.sun.value; const x = Math.round(p.x / q) * q, y = Math.round(p.y / q) * q, z = Math.round(p.z / q) * q;
+    this.u.time.value = t; const q = this.range * 2 / this.light.shadow.mapSize.x * 4, s = this.in ? HALL : this.u.sun.value; const x = Math.round(p.x / q) * q, y = Math.round(p.y / q) * q, z = Math.round(p.z / q) * q;
     this.light.target.position.set(x, y, z); this.light.position.set(x + s.x * 200, y + s.y * 200, z + s.z * 200);
   }
 }

@@ -100,3 +100,11 @@ body.air.keys #walk{display:none}
 .hunt #skiHud{top:142px}#bRwy.hot{background:var(--y);color:var(--ink)}.lift #drive,.lift #walk,.lift #bHorn,.ski #bHorn{display:none}
 @media(max-height:460px){#skiHud{left:calc(130px + env(safe-area-inset-left));top:68px}#skiHud b{font-size:24px}#skiHud span{font-size:14px}}
 .cat #bHorn{display:none}
+/* Eishockey */
+#ice{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);display:grid;grid-template-columns:auto auto auto;align-items:stretch;border-radius:11px;overflow:hidden;background:var(--glass);font-variant-numeric:tabular-nums;text-align:center}#ice[hidden],#icePow[hidden]{display:none}
+#ice div{display:flex;align-items:center;gap:10px;padding:0 0 0 12px;font-size:19px;font-weight:700}#ice div b{font-size:27px;min-width:44px;padding:4px 10px;background:rgba(8,11,16,.75)}#ice .a{background:#c5161d}#ice .b{background:#1c4fb4;order:3}#ice em{order:2;font-style:normal;font-size:24px;font-weight:700;padding:6px 14px;min-width:86px}#ice i{order:4;grid-column:1/4;font-style:normal;font-size:16px;line-height:1.5;min-height:1.5em}
+#icePow{position:absolute;left:50%;bottom:26px;width:min(300px,34vw);height:16px;margin-left:calc(min(300px,34vw) / -2);border-radius:8px;background:var(--glass);overflow:hidden}#icePow i{display:block;height:100%;background:linear-gradient(90deg,#ffcc00,#ff5a08 75%,#d8141c)}
+body.ice:not(.foot) #walk{display:block}.ice #steer,.ice #bL,.ice #bR,.ice #bHand,.ice #bRun,.ice #bHorn,.ice #mini,.ice #place,.ice #speed{display:none!important}body.ice.keys #walk{display:none}.ice #toast{top:112px}
+.teams .row>span{min-width:110px}
+@media(max-height:460px){#ice div{font-size:16px}#ice div b{font-size:22px;min-width:36px}#ice em{font-size:20px;padding:4px 10px;min-width:70px}#ice i{font-size:14px}.ice #toast{top:92px}}
+@media(max-width:700px){#ice{top:calc(70px + env(safe-area-inset-top))}.ice #toast{top:170px}}

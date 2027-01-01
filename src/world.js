@@ -1,6 +1,7 @@
 // Gelände, Strassennetz und Bodenabfrage
 import { TRACKS, LOAD } from './data/tracks.js';
 import { PIERLIST, PIERROADS } from './data/piers.js';
+import { ICEAT } from './data/ice.js';
 import { AIRPORTS } from './data/airports.js';
 import { STATIONS, LINES } from './data/rails.js';
 import { clamp, lerp, smooth, noise, hash } from './util.js';
@@ -28,6 +29,10 @@ export const AIR = W.track ? [] : AIRPORTS.map(a => ({ ...a, cs: Math.cos(a.yaw)
 for (const a of AIR) W.roads.push({ a: 'Flughafen', b: a.n, k: 1, w: 6.4, p: a.road });
 if (!W.track) PIERROADS.forEach((p, i) => W.roads.push({ a: 'Bootssteg', b: String(i), k: 1, w: 5.8, p }));
 initSki(W.track); for (const a of AREAS) W.roads.push({ a: 'Skigebiet', b: a.n, k: 1, w: 5.8, p: a.road });
+/* ---------- Eisstadion Chur: u entlang der Halle, v nach rechts (weg von der Strasse) ---------- */
+export const ICE = W.track ? null : { ...ICEAT, n: 'Chur', cs: Math.cos(ICEAT.yaw), sn: Math.sin(ICEAT.yaw), U: 36, V: 22 }; if (ICE) W.roads.push({ a: 'Eisstadion', b: ICE.n, k: 1, w: 5.8, p: ICE.road });
+export const icePos = (u, v) => ({ x: ICE.x + ICE.sn * u - ICE.cs * v, z: ICE.z + ICE.cs * u + ICE.sn * v }), iceUV = (x, z) => { const dx = x - ICE.x, dz = z - ICE.z; return [dx * ICE.sn + dz * ICE.cs, -dx * ICE.cs + dz * ICE.sn]; };
+export const iceAt = (x, z, m = 0) => { if (!ICE || Math.abs(x - ICE.x) > 60 + m || Math.abs(z - ICE.z) > 60 + m) return false; const [u, v] = iceUV(x, z); return Math.abs(u) < ICE.U + m && v < ICE.V + m && v > -ICE.V - 4.5 - m; }; // Halle und Vorplatz
 export const airPos = (a, u, v) => ({ x: a.x + a.sn * u - a.cs * v, z: a.z + a.cs * u + a.sn * v });
 export function airAt(x, z, m = 0) { for (const a of AIR) { const dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; if (Math.abs(dx * a.sn + dz * a.cs) < a.L / 2 + m && Math.abs(-dx * a.cs + dz * a.sn) < a.B / 2 + m) return a; } return null; }
 export function pavedAt(x, z) { const a = airAt(x, z); if (!a) return null; const dx = x - a.x, dz = z - a.z, u = dx * a.sn + dz * a.cs, v = -dx * a.cs + dz * a.sn; if (a.pad) return u * u + v * v < 156 ? a : null; const U = Math.abs(u); return U < 300 && (Math.abs(v + 62) < 16 || Math.abs(v + 16) < 6.5) || v > -47 && v < -21 && (U < 7 || Math.abs(U - 285) < 7) || u > -170 && u < 260 && v > -12 && v < 66 || Math.abs(u - 150) < 7 && v > 59 && v < 84 ? a : null; }
@@ -42,7 +47,7 @@ export const stnPos = (s, u, v) => ({ x: s.x + s.sn * u - s.cs * v, z: s.z + s.c
 const stnUV = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return [dx * s.sn + dz * s.cs, (-dx * s.cs + dz * s.sn) * s.side]; }; // v hier positiv zur Gebäudeseite
 export const RAILS = W.track ? [] : LINES.map((l, id) => { const n = l.p.length / 4, A = () => new Float32Array(n), r = { id, rail: 1, a: l.a, b: l.b, ea: l.ea, eb: l.eb, sa: STN.find(s => s.n === l.a), sb: STN.find(s => s.n === l.b), n, X: A(), Y: A(), Z: A(), S: A(), B: A(), F: new Uint8Array(n), cross: l.X, tun: [], hw: 4.4 }; for (let i = 0; i < n; i++) { r.X[i] = l.p[i * 4]; r.Y[i] = l.p[i * 4 + 1]; r.Z[i] = l.p[i * 4 + 2]; r.F[i] = l.p[i * 4 + 3]; r.B[i] = r.F[i] === 1 ? 1 : 0; r.S[i] = i ? r.S[i - 1] + Math.hypot(r.X[i] - r.X[i - 1], r.Z[i] - r.Z[i - 1]) : 0; } r.len = r.S[n - 1]; for (let i = 0; i < n;) { let j = i; while (j < n && r.F[j] === 2) j++; if (j > i) r.tun.push([r.S[i], r.S[j - 1]]); i = j + 1; } r.sa.out[r.ea].push(r); r.sb.out[r.eb].push(r); return r; });
 export const inTunnel = (r, s, m = 0) => r.tun.some(t => s > t[0] + m && s < t[1] - m);
-const level = (x, z, h) => { for (const a of STN) { const dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > 130 || Math.abs(dz) > 130) continue; const [u, v] = stnUV(a, x, z), d = Math.hypot(Math.max(Math.abs(u) - SHALF - 2, 0), v > 0 ? Math.max(v - 25, 0) : Math.max(-v - 14.5, 0)); if (d < 26) h = lerp(a.y - .5, h, smooth(3, 26, d)); } for (const a of AIR) { const m = a.pad ? 34 : 105, dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; const e = Math.max(Math.abs(dx * a.sn + dz * a.cs) - a.L / 2, 0), f = Math.max(Math.abs(-dx * a.cs + dz * a.sn) - a.B / 2, 0), d = Math.hypot(e, f); if (d < m) return lerp(a.y - .3, h, smooth(a.pad ? 2 : 22, m, d)); } return h; };
+const level = (x, z, h) => { if (ICE && Math.abs(x - ICE.x) < 75 && Math.abs(z - ICE.z) < 75) { const [u, v] = iceUV(x, z), d = Math.hypot(Math.max(Math.abs(u) - ICE.U - 3, 0), v > 0 ? Math.max(v - ICE.V - 3, 0) : Math.max(-v - 31, 0)); if (d < 18) h = lerp(ICE.y - .3, h, smooth(1, 18, d)); } for (const a of STN) { const dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > 130 || Math.abs(dz) > 130) continue; const [u, v] = stnUV(a, x, z), d = Math.hypot(Math.max(Math.abs(u) - SHALF - 2, 0), v > 0 ? Math.max(v - 25, 0) : Math.max(-v - 14.5, 0)); if (d < 26) h = lerp(a.y - .5, h, smooth(3, 26, d)); } for (const a of AIR) { const m = a.pad ? 34 : 105, dx = x - a.x, dz = z - a.z; if (Math.abs(dx) > a.R + m || Math.abs(dz) > a.R + m) continue; const e = Math.max(Math.abs(dx * a.sn + dz * a.cs) - a.L / 2, 0), f = Math.max(Math.abs(-dx * a.cs + dz * a.sn) - a.B / 2, 0), d = Math.hypot(e, f); if (d < m) return lerp(a.y - .3, h, smooth(a.pad ? 2 : 22, m, d)); } return h; };
 const { nx: NX, nz: NZ, c: C, x0: X0, z0: Z0 } = W;
 export const SIZE = { x0: X0, z0: Z0, x1: X0 + NX * C, z1: Z0 + NZ * C };
 let H, MASK;
@@ -169,6 +174,7 @@ const gi = { y: 0, t: 0, d: 0, bridge: 0 };
 export function ground(x, z, out = gi) {
   if (PIERS.length) { const p = pierAt(x, z); if (p) { out.y = Math.max(p.y + p.D, height(x, z, 4)); out.t = 1; out.d = 5; out.bridge = 0; return out; } }
   if (AIR.length) { const a = pavedAt(x, z); if (a) { out.y = a.y; out.t = 1; out.d = 5; out.bridge = 0; return out; } }
+  if (iceAt(x, z)) { out.y = ICE.y; out.t = 1; out.d = 5; out.bridge = 0; return out; }
   if (STN.length) { const p = platAt(x, z); if (p) { out.y = p.y + PDY; out.t = 1; out.d = 5; out.bridge = 0; return out; } }
   near(x, z); let w = 0, sy = 0, sb = 0, e0 = 1e9;
   for (let m = 0; m < nN; m++) { const e = nD[m] - roads[nR[m]].hw - 1.0 - KERB - (nB[m] > .45 && roads[nR[m]].river ? roads[nR[m]].wk : 0); if (e < e0) e0 = e; if (e < 0) { const q = e * e + .001; w += q; sy += q * nY[m]; sb += q * nB[m]; } }
@@ -197,7 +203,7 @@ export const lakeNear = (x, z, m) => { const t = townAt(x, z); if (t && t.S && w
 /* ---------- Bewuchs ---------- */
 export function forest(x, z, h) {
   if (TR) { let u = clamp((x - X0) / C, 0, NX - 1.01), v = clamp((z - Z0) / C, 0, NZ - 1.01); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i, M = q => MASK[q] >> 4; const m = ((M(k) * (1 - a) + M(k + 1) * a) * (1 - b) + (M(k + NX) * (1 - a) + M(k + NX + 1) * a) * b) / 15; const f = smooth(.3, .62, m + (noise(x / 19, z / 19, 23) - .5) * .5); return f > .01 ? f * smooth(1, 6, fence(x, z)) : 0; }
-  if (h > 150 || airAt(x, z, 24)) return 0;
+  if (h > 150 || airAt(x, z, 24) || iceAt(x, z, 12)) return 0;
   let f = noise(x / 210, z / 210, 21) * .62 + noise(x / 70, z / 70, 22) * .3 + noise(x / 22, z / 22, 23) * .08;
   f += smooth(26, 75, h) * .13 - smooth(112, 148, h) * .5;
   return smooth(.53, .60, f);
