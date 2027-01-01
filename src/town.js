@@ -1,6 +1,7 @@
 // Echte Ortschaften: Häuser mit ihrem wirklichen Grundriss, Ufermauern, Wahrzeichen und Kirchen an ihrer Lage
 import * as THREE from 'three';
 import { rivS, TOWN, townAt, townLevel, wet, height, terrainH, roadDist, nearestRoad, built } from './world.js';
+import { UMZUG } from './data/umzug.js';
 import { CELL as C } from './textures.js';
 import { addBox, landmark } from './city.js';
 import { rng, pick, clamp, hash } from './util.js';
@@ -8,7 +9,7 @@ import { rng, pick, clamp, hash } from './util.js';
 export const houses = []; const HG = new Map(), HC = 24, hk = (a, b) => a * 65536 + b;
 export function loadHouses() {
   for (const t of TOWN) { const b = t.B, v = new DataView(b.buffer, b.byteOffset); let o = 0; t.H = []; while (o < b.length) { const n = b[o], f = b[o + 1], fl = b[o + 2], a = v.getInt8(o + 3) / 128 * Math.PI; o += 4; const P = []; for (let i = 0; i < n; i++, o += 4) P.push([t.x + v.getInt16(o, true) / 10, t.z + v.getInt16(o + 2, true) / 10]); P.reverse();
-    let A = 0, cx = 0, cz = 0; for (let i = 0, j = n - 1; i < n; j = i++) { const q = (P[j][0] - t.x) * (P[i][1] - t.z) - (P[i][0] - t.x) * (P[j][1] - t.z); A += q; cx += (P[j][0] + P[i][0] - 2 * t.x) * q; cz += (P[j][1] + P[i][1] - 2 * t.z) * q; } cx = cx / 3 / A + t.x; cz = cz / 3 / A + t.z; A = Math.abs(A) / 2;
+    let A = 0, cx = 0, cz = 0; for (let i = 0, j = n - 1; i < n; j = i++) { const q = (P[j][0] - t.x) * (P[i][1] - t.z) - (P[i][0] - t.x) * (P[j][1] - t.z); A += q; cx += (P[j][0] + P[i][0] - 2 * t.x) * q; cz += (P[j][1] + P[i][1] - 2 * t.z) * q; } cx = cx / 3 / A + t.x; cz = cz / 3 / A + t.z; A = Math.abs(A) / 2; const um = UMZUG.find(q => Math.abs(q[0] - cx) < 1.1 && Math.abs(q[1] - cz) < 1.1); if (um) { if (um.length < 3) continue; for (const p of P) { p[0] += um[2]; p[1] += um[3]; } cx += um[2]; cz += um[3]; }
     const s = Math.sin(a), c = Math.cos(a); let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9; for (const [x, z] of P) { const u = (x - cx) * s + (z - cz) * c, w = (x - cx) * c - (z - cz) * s; u0 = Math.min(u0, u); u1 = Math.max(u1, u); w0 = Math.min(w0, w); w1 = Math.max(w1, w); }
     const h = { t, P, f, church: fl & 1, rs: fl >> 1 & 7, big: fl >> 4 & 1, a, A, x: cx, z: cz, L: u1 - u0, D: w1 - w0, mx: cx + s * (u0 + u1) / 2 + c * (w0 + w1) / 2, mz: cz + c * (u0 + u1) / 2 - s * (w0 + w1) / 2, id: houses.length }; h.q = A / (h.L * h.D); h.top = (h.church ? 9 : 3.4 + (f - 1) * 2.9) + 3; if (t.n === 'Schaffhausen' && Math.abs(cx - 1338) < 9 && Math.abs(cz + 3175) < 9) continue; /* Zufahrt zum Fussballstadion */ t.H.push(h); houses.push(h);
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } h.r = [x0, x1, z0, z1]; for (let p = Math.floor((x0 - 3) / HC); p <= (x1 + 3) / HC; p++) for (let q = Math.floor((z0 - 3) / HC); q <= (z1 + 3) / HC; q++) { const k = hk(p, q); let l = HG.get(k); if (!l) HG.set(k, l = []); l.push(h); }
