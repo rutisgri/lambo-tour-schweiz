@@ -1,5 +1,5 @@
 // Skigebiete als Geländeform: Pisten, Plätze und Lifttrassen, Schnee. Ohne Darstellung, wird von world.js benutzt
-import { near as jump, cover } from './schanzegeo.js';
+import { near as jump, cover } from './schanzegeo.js'; import { near as bob, cover as bcov } from './bobgeo.js';
 import { SKI } from './data/ski.js';
 import { clamp, lerp, smooth, noise } from './util.js';
 export const AREAS = [], PISTES = [], LINES = []; // LINES: Gondelbahnen und Bügellifte
@@ -22,10 +22,10 @@ function near(x, z) { nN = 0; pads.length = 0; const l = fine.get(K(x, z, CF)); 
 export function skiLevel(x, z, h) { if (!AREAS.length || !near(x, z)) return h; let w = 0, sy = 0, hi = 1e9, lo = -1e9; const put = (e, y) => { if (e < 0) { const q = e * e + .01; w += q; sy += q * y; } else { hi = Math.min(hi, y + e * .95); lo = Math.max(lo, y - e * .8); } };
   for (const p of pads) put(Math.hypot(x - p.x, z - p.z) - p.R - 1.5, p.y); for (let m = 0; m < nN; m++) if (!nS[m].air) put(nD[m] - nS[m].hw - 1.8, nY[m]); if (w > 0) return sy / w; let c = h; if (c > hi) c = hi; if (c < lo) c = lo; return c; }
 // Abstand zum Rand von Pisten, Plätzen und Trassen, für Bäume, Häuser und Gras
-export function skiDist(x, z) { if (!AREAS.length) return 1e9; let d = jump(x, z) ? cover(x, z) : 1e9; if (!near(x, z)) return d; for (const p of pads) d = Math.min(d, Math.hypot(x - p.x, z - p.z) - p.R); for (let m = 0; m < nN; m++) d = Math.min(d, nD[m] - nS[m].hw); return d; }
+export function skiDist(x, z) { if (!AREAS.length) return 1e9; let d = jump(x, z) ? cover(x, z) : bob(x, z) ? bcov(x, z) : 1e9; if (!near(x, z)) return d; for (const p of pads) d = Math.min(d, Math.hypot(x - p.x, z - p.z) - p.R); for (let m = 0; m < nN; m++) d = Math.min(d, nD[m] - nS[m].hw); return d; }
 // s Schnee 0..1, g präparierte Fläche 0..1, v Querlage auf der Piste
 const O = { s: 0, g: 0, v: 0 };
-export function snowAt(x, z, o = O) { snowSki(x, z, o); if (AREAS.length && jump(x, z)) { const c = cover(x, z); o.s = Math.max(o.s, smooth(62, 18, c + (noise(x / 24, z / 24, 62) - .5) * 40)); if (c < 0) o.g = Math.max(o.g, .6); } return o; }
+export function snowAt(x, z, o = O) { snowSki(x, z, o); if (AREAS.length && jump(x, z)) { const c = cover(x, z); o.s = Math.max(o.s, smooth(62, 18, c + (noise(x / 24, z / 24, 62) - .5) * 40)); if (c < 0) o.g = Math.max(o.g, .6); } if (AREAS.length && bob(x, z)) { const c = bcov(x, z); if (c < 90) o.s = Math.max(o.s, smooth(56, 16, c + (noise(x / 24, z / 24, 62) - .5) * 36)); } return o; }
 function snowSki(x, z, o) { o.s = o.g = o.v = 0; if (!AREAS.length) return o; const l = wide.get(K(x, z, CG)); if (!l) return o; let d = 1e9; for (const e of l) d = Math.min(d, Math.hypot(x - e[0], z - e[1]) - e[2]); if (d > 135) return o; o.s = smooth(108, 52, d + (noise(x / 34, z / 34, 61) - .5) * 56); if (d < 40 && near(x, z)) { let b = 1e9; for (let m = 0; m < nN; m++) if (nS[m].piste && nD[m] - nS[m].hw < b) { b = nD[m] - nS[m].hw; o.v = nV[m]; } o.g = smooth(.6, -1.4, b); for (const p of pads) o.g = Math.max(o.g, .75 * smooth(1, -2, Math.hypot(x - p.x, z - p.z) - p.R)); for (let m = 0; m < nN; m++) if (nS[m].tbar) o.g = Math.max(o.g, .8 * smooth(.5, -1, nD[m] - nS[m].hw)); } return o; }
 // Piste unter einem Punkt: { p, s, v, d }
 export function pisteAt(x, z, m0 = 3) { if (!near(x, z)) return null; let b = -1; for (let m = 0; m < nN; m++) if (nS[m].piste && (b < 0 || nD[m] - nS[m].hw < nD[b] - nS[b].hw)) b = m; if (b < 0 || nD[b] > nS[b].hw + m0) return null; const p = nS[b], i = nI[b]; return { p, s: lerp(p.S[i], p.S[i + 1], nT[b]), v: nV[b], d: nD[b] }; }

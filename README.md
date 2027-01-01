@@ -27,6 +27,7 @@
 - Munot in Schaffhausen zum Hineingehen: Tor, Gewölbehalle, gewendelte Rampe im Turm und Zinne mit Blick auf Stadt und Rhein (`src/munot.js`, `src/munotgeo.js`)
 - Löhningen SH nach echtem Ortsplan mit Rebberg und einem begehbaren Haus
 - Bogenschiessplatz in Luzern: 18, 30, 50 und 70 m mit echten Auflagen, Wind und Zielbild, als Training, auf Punkte oder als Duell in Sätzen gegen Computer und abwechselnd im WLAN
+- Bobbahn in St. Moritz: 1.1 km Eiskanal mit 14 Kurven, 2er- und 4er-Bob, anschieben im Takt, einsteigen, lenken und bremsen. Zeit vom Start bis ins Ziel mit drei Zwischenzeiten, gegen Computer-Bobs oder im WLAN zusammen im gleichen Bob oder nacheinander
 - Skisprungschanze in Engelberg nach dem Vorbild der Titlis-Schanze (K 125, HS 140): Anlauf, Absprung, Haltung in der Luft, Landung, Noten und Wind, als Training, gegen Computer oder abwechselnd im WLAN
 - Eigernordwand als Kletterer: 23 Stände nach der Heckmair-Route, Seil, Sicherungen, Stürze, allein mit Computerpartner oder als Seilschaft im WLAN
 - Haus in Löhningen mit Parkhaus darunter: alle 12 Autos der Karte stehen bereit, über Rampe und Garagentor geht es auf die Strasse, auch zusammen im WLAN
@@ -35,8 +36,8 @@
 - Quads: bei jeder Stadt stehen zwei auf der Wiese, auf der Karte antippbar. Sie fahren quer durchs Gelände und springen über Kuppen, mit «Drift» rutscht das Heck. In den Skigebieten stehen Raupenquads, die im Schnee jeden Hang hinaufkommen. Im WLAN kann jemand hinten mitfahren.
 - Pferde: elf Weiden mit je vier Pferden, auf der Karte antippbar. Hingehen und «Aufsitzen». «Schneller» steigert Schritt, Trab und Galopp, «Langsamer» bremst, «Sprung» setzt über den Zaun. Absteigen geht überall.
 - Zu zweit unterwegs: Im WLAN-Spiel kann ein Mitspieler als Beifahrer ins gleiche Auto oder Fluggerät steigen. In der Luft können beide mit dem Fallschirm abspringen; springt der Pilot, übernimmt der Beifahrer.
-- Räuber und Polizist (WLAN-Spiel, wahlweise): Die Räuber fliehen mit der Beute, die Polizei fängt sie durch Berühren, bevor die Zeit abläuft.
-- Zu Fuss drei Ansichten: frei, immer von hinten, eigene Augen.
+- Räuber und Polizist (WLAN-Spiel, wahlweise): Die Räuber fliehen mit der Beute, die Polizei fängt sie durch Berühren, bevor die Zeit abläuft. Auf Wunsch können sich Räuber alle 5 Minuten für 30 Sekunden von der Karte und aus der Richtungsanzeige der Polizei nehmen.
+- Zu Fuss drei Ansichten: frei, immer von hinten, eigene Augen mit sichtbaren Armen.
 - Kameras: hinten, weit oben, Cockpit, Haube oder Nase.
 
 ## Im Browser starten
@@ -79,6 +80,7 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/quad.js` | Quad mit Rädern und Raupenquad: Fahrverhalten, Standplätze, Modell |
 | `src/tiere.js`, `src/horse.js`, `src/data/tiere.js`, `tools/tiere.mjs` | Pferde und Kühe: Fell und Gangarten; Reiten; erzeugte Modelle und ihr Bauplan |
 | `src/rail.js`, `src/railway.js`, `src/railmesh.js`, `src/trains.js`, `tools/rails.mjs` | Zugfahrt und Sicherung, Betrieb und Anzeige, Gleise und Bahnhöfe, Züge, Streckennetz |
+| `src/bobgeo.js`, `src/bob.js`, `src/bobbahn.js`, `src/bobgame.js` | Bobbahn: Linie, Fahrphysik, Bahn und Bobs, Spiel |
 | `src/chute.js`, `src/cops.js` | Fallschirm, Räuber und Polizist |
 | `src/track.js`, `src/race.js`, `src/line.js` | Rennstrecke, Rennablauf und Gegner, Ideallinie |
 | `src/net.js`, `src/mates.js`, `android/.../Lan.java` | Spiel im WLAN: Ablauf, Mitspieler, Verbindung (TCP 47821, Suche UDP 47822) |

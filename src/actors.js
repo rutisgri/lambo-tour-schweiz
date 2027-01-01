@@ -7,6 +7,9 @@ import { boxesAt } from './city.js';
 import { dress as dressUp } from './figure.js';
 import { clamp, lerp, pick } from './util.js';
 import { on as onMunot, walk as munWalk } from './munotgeo.js'; import { onP as onHaus, walk as hausWalk } from './hausgeo.js';
+// Arm so beugen, dass die Hand von der Schulter S aus den Punkt H erreicht; hint: Richtung des Ellbogens
+const Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), DN = new THREE.Vector3(0, -1, 0), a3 = new THREE.Vector3(), b3 = new THREE.Vector3(), c3 = new THREE.Vector3();
+export function reach(arm, S, H, hint, l1 = .29, l2 = .31) { a3.set(H[0] - S[0], H[1] - S[1], H[2] - S[2]); let d = a3.length(); const m = Math.min(d, (l1 + l2) * .999); a3.divideScalar(d); d = m; const k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - k * k)); b3.set(...hint); b3.addScaledVector(a3, -b3.dot(a3)).normalize(); c3.copy(a3).multiplyScalar(k).addScaledVector(b3, h); b3.copy(a3).multiplyScalar(d).sub(c3).normalize(); c3.normalize(); Q.setFromUnitVectors(DN, c3); arm[0].quaternion.copy(Q); QI.copy(Q).invert(); b3.applyQuaternion(QI); arm[1].quaternion.setFromUnitVectors(DN, b3); }
 export class Person {
   constructor(look) {
     this.root = new THREE.Group(); const hips = this.hips = new THREE.Group(); hips.position.y = .93; this.root.add(hips); this.head = new THREE.Group(); this.head.position.y = .752; this.head.scale.setScalar(.94); hips.add(this.head);
@@ -24,6 +27,8 @@ export class Person {
     const M = onMunot(this.x, this.z) ? munWalk(ox, oz, this.x, this.z, this.y) : onHaus(this.x, this.z, this.y) && hausWalk(ox, oz, this.x, this.z, this.y); if (M) { this.x = M.x; this.z = M.z; }
     this.y = lerp(this.y, M ? M.y : ground(this.x, this.z).y + (this.onWalk() ? .11 : 0), clamp(dt * 14, 0, 1)); this.ph += this.v * dt * 2.35; this.anim();
   }
+  // Eigene Augen: Kopf ausblenden, Arme vorne im Bild, sie schwingen beim Gehen und Rennen mit
+  eyes(on, dt = .016) { this.ey = on; this.head.visible = !on; if (!on) { for (const a of this.arms) { a[0].quaternion.identity(); a[1].quaternion.identity(); } return; } const v = Math.abs(this.v), w = clamp(v / 3.1, 0, 1), r = clamp((v - 3.3) / 1.8, 0, 1), k = clamp(dt * 8, 0, 1), E = this.ek ||= { w: 0, r: 0, t: 0 }; E.w = lerp(E.w, w, k); E.r = lerp(E.r, r, k); E.t += dt; this.hips.rotation.set(0, 0, 0); const s = Math.sin(this.ph), b = Math.sin(E.t * 1.7) * .005; this.arms.forEach((a, i) => { const e = i ? -1 : 1, q = -e * s; reach(a, [e * .193, .475, 0], [e * (.205 - E.r * .035 - q * .02 * E.w), .525 + b + q * (.035 * E.w + .04 * E.r) + E.r * .02 - Math.abs(this.hips.position.y - .93), .475 + q * (.075 * E.w + .045 * E.r) - E.r * .03], [e * .75, -1, -.15]); }); } // q: diese Hand schwingt vor
   onWalk() { const g = ground(this.x, this.z); return g.d > .1 && g.d < 2.4 && cityAt(this.x, this.z).d < cityAt(this.x, this.z).c.r; }
   anim() { const k = clamp(Math.abs(this.v) / 3.1, 0, 1.5), s = Math.sin(this.ph), a = .55 * k; this.legs[0][0].rotation.x = -s * a; this.legs[1][0].rotation.x = s * a; this.legs[0][1].rotation.x = Math.max(0, Math.cos(this.ph)) * .95 * k + .04; this.legs[1][1].rotation.x = Math.max(0, -Math.cos(this.ph)) * .95 * k + .04; this.arms[0][0].rotation.set(s * a * .8, 0, .11); this.arms[1][0].rotation.set(-s * a * .8, 0, -.11); this.arms[0][1].rotation.x = this.arms[1][1].rotation.x = -.25 - .5 * k * .6; this.hips.position.y = .93 + Math.abs(Math.cos(this.ph)) * .035 * k; this.hips.rotation.set(.05 * k, s * .07 * k, 0); this.head.rotation.set(-.04 * k, -s * .06 * k, 0); this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.yaw; }
 }

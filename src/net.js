@@ -4,7 +4,7 @@ import { cleanLook } from './figure.js';
 import { JOB, TR } from './world.js';
 import { clamp, lerp } from './util.js';
 import { swapTrain } from './railway.js';
-export const PROTO = 27, MAXP = 4;
+export const PROTO = 28, MAXP = 4;
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0, okCar = c => ALL.some(q => q.id === c) ? c : 'sto', okCol = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1583c9', okName = s => String(s ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) || 'Gast';
 const person = p => ({ id: num(p?.id, 0, 1e6) | 0, name: okName(p?.name), car: okCar(p?.car), color: okCol(p?.color), look: cleanLook(p?.look) });
 const ang = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
@@ -42,7 +42,7 @@ class Net {
   toAll(o) { if (this.on) this.L.send(-1, JSON.stringify(o)); } // Gast: geht an den Gastgeber
   relay(o, from) { const s = JSON.stringify(o); for (const p of this.players.values()) if (p.id && p.id !== from) this.L.send(p.id, s); }
   setCop(g) { const was = this.cop; this.cop = g; this.toAll({ t: 'cop', g }); this.fire('cop', was); }
-  cleanCop(g) { if (!g || typeof g !== 'object' || !g.team || typeof g.team !== 'object') return null; const team = {}; for (const [k, v] of Object.entries(g.team).slice(0, MAXP)) if (v === 'p' || v === 'r') team[num(+k, 0, 1e6) | 0] = v; return { seq: num(g.seq, 0, 1e12), team, time: num(g.time, 1, 3600), left: num(g.left, 0, 3700), head: num(g.head, 0, 120), caught: (Array.isArray(g.caught) ? g.caught : []).slice(0, MAXP).map(v => num(v, 0, 1e6)), city: num(g.city, 0, 99) | 0, res: g.res === 'p' || g.res === 'r' ? g.res : null, over: num(g.over, 0, 20) }; }
+  cleanCop(g) { if (!g || typeof g !== 'object' || !g.team || typeof g.team !== 'object') return null; const team = {}; for (const [k, v] of Object.entries(g.team).slice(0, MAXP)) if (v === 'p' || v === 'r') team[num(+k, 0, 1e6) | 0] = v; const hid = {}; if (g.hid && typeof g.hid === 'object') for (const k of Object.keys(team)) { const v = num(g.hid[k], 0, 600); if (v > 0) hid[k] = v; } return { seq: num(g.seq, 0, 1e12), team, inv: g.inv !== false, hid, time: num(g.time, 1, 3600), left: num(g.left, 0, 3700), head: num(g.head, 0, 120), caught: (Array.isArray(g.caught) ? g.caught : []).slice(0, MAXP).map(v => num(v, 0, 1e6)), city: num(g.city, 0, 99) | 0, res: g.res === 'p' || g.res === 'r' ? g.res : null, over: num(g.over, 0, 20) }; }
   go(job) { if (this.cop) this.setCop(null); this.swaps = []; this.ready.clear(); this.toAll({ t: 'go', job }); }
   swap(s) { if (!this.on) return; if (this.host) { this.swaps.push(s); if (this.swaps.length > 80) this.swaps.shift(); } this.toAll({ t: 'swap', s }); }
   pump() {
@@ -64,10 +64,11 @@ class Net {
       case 'a': if (this.host || !Array.isArray(m.a)) return; for (const r of m.a.slice(0, 8)) { let q = this.ai.get(r[0]); if (!q) this.ai.set(r[0], q = new Motion()); q.push(num(m.k, 0, 1e12), r.slice(1)); } return;
       case 'me': if (!P) return; P.car = okCar(m.car); P.color = okCol(m.color); if (m.look) P.look = cleanLook(m.look); if (this.host) this.relay({ t: 'me', i: from, car: P.car, color: P.color, look: P.look }, from); this.fire('car', P); this.fire('list'); return;
       case 'rdy': if (!P) return; P.w = typeof m.w === 'string' ? m.w : ''; if (this.host) { this.ready.add(from); this.relay({ t: 'rdy', i: from, w: P.w }, from); if (!P.w) { { const l = this.hid?.(); if (l) this.L.send(from, JSON.stringify({ t: 'hid', l })); } this.L.send(from, JSON.stringify({ t: 'swaps', l: this.swaps })); this.L.send(from, '{"t":"feld","k":0}'); for (const [k, r] of this.fields?.() || []) this.L.send(from, JSON.stringify({ t: 'feld', k, r })); } this.fire('ready'); } this.fire('list'); return;
+      case 'hide': if (this.host && P) this.fire('hide', P.id); return;
       case 'got': if (this.host && P) this.fire('got', num(m.r, 0, 1e6)); return;
       case 'ski': if (!P || P.id === this.id) return; { const q = { t: 'ski', i: P.id, k: m.k === 'go' || m.k === 'aus' ? m.k : 'fin', p: num(m.p, 0, 99) | 0, d: num(m.d, 0, 9), time: num(m.time, 0, 3600) }; if (this.host) this.relay(q, from); this.fire('ski', P.id, q); } return;
       case 'ice': if (!P || P.id === this.id || typeof m.k !== 'string') return; if (this.host) this.relay({ ...m, i: from }, from); this.fire('ice', P.id, m); return;
-      case 'schach': case 'korb': case 'eiger': case 'sprung': case 'bogen': if (!P || P.id === this.id || typeof m.k !== 'string') return; if (this.host) this.relay({ ...m, i: from }, from); this.fire(m.t, P.id, m); return;
+      case 'schach': case 'korb': case 'eiger': case 'sprung': case 'bogen': case 'bob': if (!P || P.id === this.id || typeof m.k !== 'string') return; if (this.host) this.relay({ ...m, i: from }, from); this.fire(m.t, P.id, m); return;
       case 'tennis': if (!P || P.id === this.id || typeof m.k !== 'string') return; if (this.host) this.relay({ ...m, i: from }, from); this.fire('tennis', P.id, m); return;
       case 'ball': if (!P || P.id === this.id || typeof m.k !== 'string') return; if (this.host) this.relay({ ...m, i: from }, from); this.fire('ball', P.id, m); return;
       case 'fin': if (this.host) { if (!P) return; m = { ...m, i: from }; this.relay(m, from); } this.fire('fin', num(m.i, 0, 1e6), num(m.time, 0, 1e6), num(m.best, 0, 1e6)); return;

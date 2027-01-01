@@ -4,7 +4,7 @@ import { BOG, sitePos } from './world.js';
 import { addBox } from './city.js';
 import { Tint } from './skimesh.js';
 import { canv, signTex } from './rink.js';
-import { Person } from './actors.js';
+import { Person, reach } from './actors.js';
 import { DIST, RING, TILT, HC } from './bogen.js';
 import { clamp, lerp, rng } from './util.js';
 const PI = Math.PI, F = '"Roboto Condensed","Arial Narrow",Arial,sans-serif', mat = o => new THREE.MeshStandardMaterial(o);
@@ -48,8 +48,6 @@ function bowGeo(d, c = '#b3121b') { const t = new Tint(), g = t.g; for (const s 
 const AG = {}; export function arrowGeo(c) { return AG[c] ||= (() => { const t = new Tint(), g = t.g; t.tube([-.74, 0, 0], [-.03, 0, 0], .0032, '#22262b', 8).tube([-.04, 0, 0], [0, 0, 0], .0036, '#c9ced2', 8, .0006).tube([-.752, 0, 0], [-.735, 0, 0], .004, c, 6); for (let i = 0; i < 3; i++) { const a = i * 2.0944 + PI / 2, y = Math.sin(a), z = Math.cos(a), p = (x, r) => [x, y * r, z * r]; g.quad(p(-.715, .003), p(-.655, .003), p(-.69, .019), p(-.715, .019)); t.fill(c); } return t.build(); })(); }
 let AM; export const arrowMat = () => AM ||= mat({ vertexColors: true, roughness: .5, side: 2 });
 /* ---------- Schütze ---------- */
-const Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), DN = new THREE.Vector3(0, -1, 0), a3 = new THREE.Vector3(), b3 = new THREE.Vector3(), c3 = new THREE.Vector3();
-function reach(arm, S, H, hint, l1 = .29, l2 = .31) { a3.set(H[0] - S[0], H[1] - S[1], H[2] - S[2]); let d = a3.length(); const m = Math.min(d, (l1 + l2) * .999); a3.divideScalar(d); d = m; const k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - k * k)); b3.set(...hint); b3.addScaledVector(a3, -b3.dot(a3)).normalize(); c3.copy(a3).multiplyScalar(k).addScaledVector(b3, h); b3.copy(a3).multiplyScalar(d).sub(c3).normalize(); c3.normalize(); Q.setFromUnitVectors(DN, c3); arm[0].quaternion.copy(Q); QI.copy(Q).invert(); b3.applyQuaternion(QI); arm[1].quaternion.setFromUnitVectors(DN, b3); }
 const mix = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)), GR = [.775, .6, .03];
 export class Archer {
   constructor(grp, look, col) { this.p = new Person(look || undefined); this.key = JSON.stringify(look); grp.add(this.p.root); const g = bowGeo(0), h = bowGeo(1), B = this.bow = new THREE.Group(); g.morphAttributes.position = [h.attributes.position]; this.m = new THREE.Mesh(g, bowMat()); this.m.castShadow = true; this.m.frustumCulled = false; B.add(this.m); const sm = new THREE.MeshBasicMaterial({ color: '#f4f4f0' }), sg = new THREE.CylinderGeometry(.0016, .0016, 1, 5); this.st = [0, 1].map(() => { const e = new THREE.Mesh(sg, sm); B.add(e); return e; }); this.ar = new THREE.Mesh(arrowGeo(col), arrowMat()); this.ar.castShadow = true; B.add(this.ar); this.p.root.add(B); const q = new Tint(); q.tube([0, -.28, 0], [0, .12, 0], .045, '#2b2f35', 12, .055); for (let i = 0; i < 5; i++) { const a = i * 1.256, x = Math.cos(a) * .024, z = Math.sin(a) * .024; q.tube([x, 0, z], [x * 1.3, .36, z * 1.3], .0035, '#22262b', 5).box(x * 1.3, .28, z * 1.3, .03, .07, .004, col, a); } const qm = this.qv = new THREE.Mesh(q.build(), arrowMat()); qm.castShadow = true; qm.position.set(-.225, -.02, -.03); qm.rotation.set(.25, 0, .12); this.p.hips.add(qm); this.r = 0; this.d = 0; this.f = 0; }
