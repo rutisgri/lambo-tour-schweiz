@@ -1,7 +1,7 @@
 // Gelände mit Detailstufen
 import * as THREE from 'three';
 import { EX, ZF, ZC } from './eigergeo.js';
-import { HAU, rivS, terrainH, SIZE, W, forest, lakeNear, cityAt, TR, farm, airAt, snowAt, wet, built, TOWN, townLevel } from './world.js';
+import { YW } from './verzgeo.js'; import { HAU, rivS, terrainH, SIZE, W, forest, lakeNear, cityAt, TR, farm, airAt, snowAt, wet, built, TOWN, townLevel } from './world.js';
 import { clamp, smooth } from './util.js';
 import { groundTextures, waterNormal } from './textures.js';
 const N = 40, SK = 1;
@@ -85,7 +85,7 @@ export class Terrain {
 }
 export function lakes(scene) {
   const p = [], ix = []; for (const [y, poly] of W.lakes) { const v = poly.map(q => new THREE.Vector2(q[0], q[1])); if (v[0].equals(v[v.length - 1])) v.pop(); const cx = v.reduce((s, q) => s + q.x, 0) / v.length, cy = v.reduce((s, q) => s + q.y, 0) / v.length; const k = p.length / 3;
-    const out = v.map((q, i) => { const a = v[(i + v.length - 1) % v.length], b = v[(i + 1) % v.length], tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty) || 1, s = THREE.ShapeUtils.area(v) > 0 ? 1 : -1; return new THREE.Vector2(q.x + ty / l * 14 * s, q.y - tx / l * 14 * s); });
+    const out = y === YW ? v : v.map((q, i) => { const a = v[(i + v.length - 1) % v.length], b = v[(i + 1) % v.length], tx = b.x - a.x, ty = b.y - a.y, l = Math.hypot(tx, ty) || 1, s = THREE.ShapeUtils.area(v) > 0 ? 1 : -1; return new THREE.Vector2(q.x + ty / l * 14 * s, q.y - tx / l * 14 * s); });
     for (const q of out) p.push(q.x, y, q.y); for (const t of THREE.ShapeUtils.triangulateShape(out, [])) ix.push(k + t[0], k + t[1], k + t[2]); }
   for (const t of TOWN) for (const P of t.P) { const R = P.rings.map(r => r.map(q => new THREE.Vector2(...q))), k = p.length / 3; const all = R.flat(); for (const q of all) p.push(q.x, P.y ?? townLevel(t, q.x, q.y), q.y); for (const f of THREE.ShapeUtils.triangulateShape(R[0], R.slice(1))) ix.push(k + f[0], k + f[1], k + f[2]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(ix);
