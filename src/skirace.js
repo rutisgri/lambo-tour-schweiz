@@ -7,7 +7,8 @@ const line = new Map(), A0 = {}, B0 = {};
 function ends(p) { let e = line.get(p); if (e) return e; const O = p.A.pistes.filter(q => q.race && q.nr < p.nr), far = (a, m) => { stripPos(p, a, 0, A0); return O.every(q => { const E = ends(q), s = m ? E.b : E.a; stripPos(q, s, 0, B0); if (Math.hypot(A0.x - B0.x, A0.z - B0.z) > p.hw + q.hw + 2) return true; return false; }); }; let a = 36, b = p.len - 40; while (a < 160 && !far(a, 0)) a += 2; while (b > p.len - 170 && !far(b, 1)) b -= 2; line.set(p, e = { a, b }); return e; }
 export const START = p => ends(p).a, FINISH = p => ends(p).b, PEN = 2; // Strafsekunden je verpasstes Tor
 const cache = new Map();
-export function gates(p) { let g = cache.get(p); if (g) return g; g = []; const a = START(p) + 34, b = FINISH(p) - 26, n = Math.floor((b - a) / 33); for (let i = 0; i <= n; i++) g.push({ s: lerp(a, b, i / n), v: (i % 2 ? 1 : -1) * Math.min(3, p.hw - 5.6), w: 2.9 }); cache.set(p, g); return g; }
+// Riesenslalom: abwechselnd links und rechts der Mitte; gefahren wird zwischen dem inneren Drehtor und dem äusseren Tor hindurch
+export function gates(p) { let g = cache.get(p); if (g) return g; g = []; const a = START(p) + 34, b = FINISH(p) - 26, n = Math.floor((b - a) / 40); for (let i = 0; i <= n; i++) { const e = i % 2 ? 1 : -1; g.push({ s: lerp(a, b, i / n), v: e * p.hw * .47, w: p.hw * .27, e }); } cache.set(p, g); return g; }
 export const medal = (p, t) => { const r = REF[p.pid]; return !r ? null : t <= r * 1.07 ? 'Gold' : t <= r * 1.2 ? 'Silber' : t <= r * 1.42 ? 'Bronze' : null; };
 export const goals = p => { const r = REF[p.pid]; return r ? [r * 1.07, r * 1.2, r * 1.42] : null; };
 // Lage auf einer bestimmten Piste, Suche rund um die letzte Stelle
@@ -21,4 +22,10 @@ export class SkiRace {
     if (this.phase !== 'lauf') return null; this.t += dt; const q = along(this.p, x, z, this.i), L = this.last; this.i = q.i; this.pos = q; let ev = null; if (q.d > 70) { this.phase = 'weg'; return 'weg'; }
     while (this.k < this.G.length && q.s >= this.G[this.k].s) { const g = this.G[this.k], t = L && q.s > L.s ? clamp((g.s - L.s) / (q.s - L.s), 0, 1) : 1, v = L ? lerp(L.v, q.v, t) : q.v; this.k++; if (Math.abs(v - g.v) > g.w + .5) { this.miss++; ev = 'verpasst'; } else ev ||= 'tor'; }
     const F = FINISH(this.p); if (q.s >= F) { const t = L && q.s > L.s ? clamp((F - L.s) / (q.s - L.s), 0, 1) : 1; this.t -= dt * (1 - t); this.phase = 'ziel'; ev = 'ziel'; } this.last = { s: q.s, v: q.v }; return ev; }
+}
+// Freies Fahren durch die Tore: zählt, wie viele hintereinander getroffen wurden
+export class FreeRun {
+  constructor() { this.p = null; this.n = this.idle = 0; }
+  update(dt, p, x, z) { this.idle += dt; if (!p?.race) { if (this.idle > 5) { this.p = null; this.n = 0; } return null; } if (this.p !== p) { this.p = p; this.i = -1; this.last = null; this.n = 0; } const q = along(p, x, z, this.i), L = this.last; this.i = q.i; this.last = q; if (q.d > p.hw + 14) { this.p = null; return null; } if (!L || q.s <= L.s || q.s - L.s > 9) return null;
+    for (const g of gates(p)) if (g.s > L.s && g.s <= q.s) { const t = (g.s - L.s) / (q.s - L.s); this.idle = 0; if (Math.abs(lerp(L.v, q.v, t) - g.v) <= g.w + .5) { this.n++; return 'tor'; } this.n = 0; return 'vorbei'; } return null; }
 }
