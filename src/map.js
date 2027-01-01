@@ -1,8 +1,8 @@
 // Reisekarte: mit einem Finger schieben, mit zwei Fingern (oder Mausrad) zoomen; Symbole behalten ihre Grösse und weichen einander aus
-import { W, roads, RAILS, STN, SHALF, PIERS, AIR, AREAS, TR, ICE } from './world.js';
+import { W, roads, RAILS, STN, SHALF, PIERS, AIR, AREAS, TR, ICE, SITES } from './world.js';
 import { obstacles } from './city.js';
 import { TOWN } from './world.js';
-import { mapBase, railIcon, skiIcon, iceIcon, PCOL } from './ui.js';
+import { mapBase, railIcon, skiIcon, siteIcon, PCOL } from './ui.js';
 import { clamp } from './util.js';
 const SX = W.nx * W.c, SZ = W.nz * W.c, FONT = '"Roboto Condensed","Arial Narrow",sans-serif', TAU = 7;
 const disc = (g, x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
@@ -16,7 +16,7 @@ let geo; const shapes = () => geo ||= {
   lakes: [...W.lakes.map(([, p]) => line(p.map(q => q[0]), p.map(q => q[1]), p.length)), ...TOWN.flatMap(t => t.P.map(P => { const p = new Path2D(); for (const r of P.rings) { r.forEach((q, i) => p[i ? 'lineTo' : 'moveTo'](...q)); p.closePath(); } return { p, a: P.a, b: P.b, c: P.e, d: P.f }; }))],
   towns: TOWN.map(t => { const p = new Path2D(); for (const h of t.H) { h.P.forEach((q, i) => p[i ? 'lineTo' : 'moveTo'](...q)); p.closePath(); } return { p, a: t.x - t.R, b: t.x + t.R, c: t.z - t.R, d: t.z + t.R }; }), border: line(W.border.map(q => q[0]), W.border.map(q => q[1]), W.border.length) };
 /* Orte und Ziele in Reihenfolge ihrer Wichtigkeit; r ist der Platzbedarf */
-const places = () => [...W.cities.map(c => ({ x: c.x, z: c.z, go: c, n: c.n })), ...AIR.map(a => ({ x: a.x, z: a.z, r: 13, col: a.pad ? '#1b6b3a' : '#d8141c', go: { n: a.n, air: a }, draw: (g, x, y) => planeIcon(g, x, y, a) })), ...(ICE ? [{ x: ICE.x, z: ICE.z, r: 13, col: '#c5161d', go: { n: 'Eisstadion', ice: 1 }, draw: (g, x, y) => iceIcon(g, x, y, 13) }] : []), ...AREAS.map(A => ({ x: A.base.x, z: A.base.z, r: 13, col: '#1c7fd6', go: { n: A.n, ski: A }, draw: (g, x, y) => skiIcon(g, x, y, 13) })), ...STN.map(s => ({ x: s.x, z: s.z, r: 12, col: '#d8141c', go: { n: s.n, rail: s }, draw: (g, x, y) => railIcon(g, x, y, 11) })), ...PIERS.map(p => ({ x: p.x, z: p.z, r: 11, col: '#0a7fb8', go: { n: 'Steg', pier: p }, draw: boatIcon }))];
+const places = () => [...W.cities.map(c => ({ x: c.x, z: c.z, go: c, n: c.n })), ...AIR.map(a => ({ x: a.x, z: a.z, r: 13, col: a.pad ? '#1b6b3a' : '#d8141c', go: { n: a.n, air: a }, draw: (g, x, y) => planeIcon(g, x, y, a) })), ...SITES.map((s, i) => ({ x: s.x, z: s.z, r: 13, col: s === ICE ? '#c5161d' : '#f4c410', go: { n: s.title, ice: i + 1 }, draw: (g, x, y) => siteIcon(s)(g, x, y, 13) })), ...AREAS.map(A => ({ x: A.base.x, z: A.base.z, r: 13, col: '#1c7fd6', go: { n: A.n, ski: A }, draw: (g, x, y) => skiIcon(g, x, y, 13) })), ...STN.map(s => ({ x: s.x, z: s.z, r: 12, col: '#d8141c', go: { n: s.n, rail: s }, draw: (g, x, y) => railIcon(g, x, y, 11) })), ...PIERS.map(p => ({ x: p.x, z: p.z, r: 11, col: '#0a7fb8', go: { n: 'Steg', pier: p }, draw: boatIcon }))];
 const RING = [[0, 0]]; for (const r of [15, 25, 36]) for (let i = 0; i < 12; i++) RING.push([Math.sin(i / 6 * Math.PI) * r, Math.cos(i / 6 * Math.PI) * r]);
 export function bigMap(body, me, parked, travel) {
   const box = document.createElement('div'), c = document.createElement('canvas'), btn = document.createElement('div'), hint = document.createElement('p'); box.id = 'mapBox'; c.id = 'map'; btn.id = 'mapBtn'; hint.id = 'mapHint'; hint.textContent = 'Mit zwei Fingern zoomen, mit einem Finger schieben. Symbol oder Ort antippen und hinreisen.'; btn.innerHTML = '<button aria-label="Hineinzoomen">+</button><button aria-label="Herauszoomen">−</button><button>Zu mir</button>'; box.append(c, hint, btn); body.replaceChildren(box); body.style.overflow = 'hidden';
