@@ -108,3 +108,6 @@ body.ice:not(.foot) #walk{display:block}.ice #steer,.ice #bL,.ice #bR,.ice #bHan
 .teams .row>span{min-width:110px}
 @media(max-height:460px){#ice div{font-size:16px}#ice div b{font-size:22px;min-width:36px}#ice em{font-size:20px;padding:4px 10px;min-width:70px}#ice i{font-size:14px}.ice #toast{top:92px}}
 @media(max-width:700px){#ice{top:calc(70px + env(safe-area-inset-top))}.ice #toast{top:170px}}
+
+/* Pferd und Traktor */
+.horse #bHorn{display:none}.farm:not(.ride) #bRwy{display:block}.horse #bGas,.horse #bBrake{font-size:16px}.farm #bHand{font-size:15px}

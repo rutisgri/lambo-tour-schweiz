@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { makeBoat } from './boat.js';
 import { clamp, lerp } from './util.js';
 import { CAT, buildCat } from './groomer.js';
+import { TRAKTOR, buildTractor } from './tractor.js';
+import { PFERD, buildHorse } from './horse.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 class Kit { // sammelt Flächen je Material
   constructor() { this.m = {}; }
@@ -68,12 +70,13 @@ export const CRAFT = [
   { id: 'f18', name: 'F/A-18 Hornet', make: hornet, paint: '#8b949b', accent: '#c5121a', vmax: 190, vs: 48, vr: 54, thr: 12.5, bank: 1.35, top: 5.8 },
   { id: 'riva', name: 'Schnellboot Mahagoni', boat: true, make: () => makeBoat(Kit), ps: 430, vmax: 25, acc: 6.2, top: 2.4, paint: '#6a2a12', accent: '#efe7d3', deck: '#8a3d1a', leather: '#efe7d3', trim: '#1c8f8a' },
   { id: 'blitz', name: 'Rennboot Blitz', boat: true, make: () => makeBoat(Kit), ps: 700, vmax: 32, acc: 7.8, top: 2.4, paint: '#f1f2f0', accent: '#d5121a', deck: '#f1f2f0', leather: '#23262b', trim: '#d5121a' },
-  CAT,
+  CAT, TRAKTOR, PFERD,
 ];
 let mats; const S = (color, roughness, metalness, x = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...x });
 function shared() { return mats ||= { white: new THREE.MeshPhysicalMaterial({ color: '#f0f1ef', roughness: .35, metalness: .05, clearcoat: .8, clearcoatRoughness: .08, side: 2 }), glass: new THREE.MeshPhysicalMaterial({ color: '#0b1218', roughness: .04, metalness: .3, clearcoat: 1, envMapIntensity: 1.7 }), canopy: new THREE.MeshPhysicalMaterial({ color: '#1a2126', roughness: .03, metalness: .2, transparent: true, opacity: .62, envMapIntensity: 1.7, depthWrite: false }), dark: S('#101214', .55, .3, { side: 2 }), metal: S('#9da2a7', .35, .85, { side: 2 }), chrome: S('#d2d5d8', .14, 1, { side: 2 }), tire: S('#141414', .9, 0), flag: S('#d01018', .5, 0), blade: S('#26292c', .6, .2), yellow: S('#e8b400', .6, 0), fire: new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), seat: S('#2b2d31', .85, 0), panel: S('#17191c', .8, .1) }; }
 const cache = {};
-export function buildCraft(def) {
+export function buildCraft(def, home) {
+  if (def.horse) return buildHorse(def, home.coat); if (def.farm) return buildTractor(def, Kit, shared(), home.col);
   if (def.cat) return buildCat(def, Kit, shared());
   const G = cache[def.id] ||= def.make(), M = shared(), root = new THREE.Group(), body = new THREE.Group(), out = { def, G, root, body }; root.add(body); if (def.boat) G.pm ||= { paint: new THREE.MeshPhysicalMaterial({ color: def.paint, roughness: .28, metalness: .05, clearcoat: 1, clearcoatRoughness: .04, side: 2 }), accent: new THREE.MeshPhysicalMaterial({ color: def.accent, roughness: .32, clearcoat: 1, side: 2 }), deck: new THREE.MeshPhysicalMaterial({ color: def.deck, roughness: .5, clearcoat: .35, clearcoatRoughness: .2, envMapIntensity: .55, side: 2 }), bottom: S('#7c1b17', .5, .05, { side: 2 }), leather: S(def.leather, .62, 0), trim: S(def.trim, .5, 0), floor: S('#a4835c', .85, 0, { side: 2 }), seat: S('#cfc8ba', .7, 0, { side: 2 }), flag: S('#d01018', .6, 0, { side: 2 }), screen: new THREE.MeshPhysicalMaterial({ color: '#9fb8c4', roughness: .04, metalness: 0, transparent: true, opacity: .26, envMapIntensity: 1.6, side: 2, depthWrite: false }) }; else G.pm ||= { paint: new THREE.MeshPhysicalMaterial({ color: def.paint, roughness: def.id === 'f18' ? .55 : .32, metalness: .15, clearcoat: def.id === 'f18' ? .15 : 1, clearcoatRoughness: .05, side: 2 }), accent: new THREE.MeshPhysicalMaterial({ color: def.accent, roughness: .35, clearcoat: 1, side: 2 }) }; out.lamp = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff4dd', emissiveIntensity: .2 });
   const add = (gs, p) => { for (const k in gs) { const m = new THREE.Mesh(gs[k], k === 'lamp' ? out.lamp : G.pm[k] || M[k] || M.dark); m.castShadow = !['glass', 'canopy', 'screen', 'fire', 'flag', 'lamp'].includes(k); m.receiveShadow = k !== 'canopy'; if (k === 'canopy' || k === 'screen') m.renderOrder = 3; p.add(m); } return p; };

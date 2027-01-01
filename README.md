@@ -19,6 +19,8 @@
 - Pistenfahrzeuge: an jeder Tal- und Bergstation steht eines. Einsteigen, auf Raupen auch steile Hänge hinauf, «Fräse heben» und «Fräse senken». Hinter dem Fahrzeug entsteht frisch präparierte Piste, auf der Ski schneller und ruhiger laufen. Im WLAN sehen alle die Spur, und jemand kann mitfahren.
 - Eisstadion Chur: am westlichen Stadtrand in der Oberen Au, auf der Karte antippbar. Hineingehen und «Eishockey spielen» antippen. Drei Feldspieler und ein Torhüter je Mannschaft, drei Stufen, 3, 5 oder 10 Minuten oder ohne Zeit, bei Gleichstand Verlängerung. «Schuss» halten und loslassen, «Pass» spielt zum markierten Mitspieler, ohne Puck «Check» und «Pass rufen». Kamera zum Tor, von der Seite oder aus eigenen Augen. Im WLAN über «Zusammen im WLAN», «Eishockey in Chur» Mannschaften wählen und gegeneinander spielen; freie Plätze spielt der Computer, in ein laufendes Spiel kann man einsteigen.
 - Fussballstadion Schaffhausen: am nordöstlichen Stadtrand in Herblingen, auf der Karte antippbar. Hineingehen und «Fussball spielen» antippen. Fünf Feldspieler und ein Torhüter je Mannschaft, mit Einwurf, Eckball und Abstoss, ohne Abseits und Fouls. Stufen, Spielzeit, Steuerung und WLAN wie beim Eishockey; nachts brennt das Flutlicht.
+- Traktoren: stehen an den Feldern, auf der Karte antippbar. Einsteigen, «Pflug senken» oder «Mähwerk senken» und in Bahnen fahren. Oben links steht, wie viel vom Feld fertig ist. Die bearbeitete Fläche bleibt sichtbar, auch für alle im WLAN.
+- Pferde: elf Weiden mit je vier Pferden, auf der Karte antippbar. Hingehen und «Aufsitzen». «Schneller» steigert Schritt, Trab und Galopp, «Langsamer» bremst, «Sprung» setzt über den Zaun. Absteigen geht überall.
 - Zu zweit unterwegs: Im WLAN-Spiel kann ein Mitspieler als Beifahrer ins gleiche Auto oder Fluggerät steigen. In der Luft können beide mit dem Fallschirm abspringen; springt der Pilot, übernimmt der Beifahrer.
 - Räuber und Polizist (WLAN-Spiel, wahlweise): Die Räuber fliehen mit der Beute, die Polizei fängt sie durch Berühren, bevor die Zeit abläuft.
 - Zu Fuss drei Ansichten: frei, immer von hinten, eigene Augen.
@@ -58,6 +60,8 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/skiarea.js`, `src/lifts.js`, `src/skimesh.js`, `src/ski.js`, `src/skirace.js`, `src/groomer.js`, `tools/ski.mjs`, `tools/skiglatt.mjs`, `tools/skiseil.mjs` | Pisten im Gelände, Bahnen, Aussehen, Skifahren, Rennen, Pistenfahrzeuge, Planung der Skigebiete |
 | `src/hockey.js`, `src/icegame.js`, `src/skater.js`, `src/rink.js`, `tools/hockey.mjs` | Eishockey: Regeln, Puck und Computerspieler; Anzeige, Steuerung und WLAN; Spielerfiguren; Halle; Probespiele ohne Anzeige |
 | `src/soccer.js`, `src/soccergame.js`, `src/kicker.js`, `src/stadium.js`, `tools/soccer.mjs` | Fussball: Regeln, Ball und Computerspieler; Anbindung an `icegame.js`; Spielerfiguren; Stadion; Probespiele ohne Anzeige |
+| `src/felder.js`, `src/tractor.js` | Feldraster, Weiden, gepflügte und gemähte Bahnen; Traktor mit Pflug und Mähwerk |
+| `src/tiere.js`, `src/horse.js`, `src/data/tiere.js`, `tools/tiere.mjs` | Pferde und Kühe: Fell und Gangarten; Reiten; erzeugte Modelle und ihr Bauplan |
 | `src/rail.js`, `src/railway.js`, `src/railmesh.js`, `src/trains.js`, `tools/rails.mjs` | Zugfahrt und Sicherung, Betrieb und Anzeige, Gleise und Bahnhöfe, Züge, Streckennetz |
 | `src/chute.js`, `src/cops.js` | Fallschirm, Räuber und Polizist |
 | `src/track.js`, `src/race.js`, `src/line.js` | Rennstrecke, Rennablauf und Gegner, Ideallinie |

@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf8><style>body{margin:0}</style><script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script><script type=module>
+import * as THREE from 'three'; import * as A from '../src/tiere.js'; window.A = A; window.THREE = THREE;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const s = window.S = new THREE.Scene(); s.background = new THREE.Color('#a9c3d8'); const h = new THREE.HemisphereLight('#cfe2ff', '#5a6a3a', 1.6), d = new THREE.DirectionalLight('#fff3dd', 3.4); d.position.set(6, 9, 5); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); s.add(h, d); const f = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#6c8a44' })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f);
+const c = window.C = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, .1, 100); window.shot = (x, y, z, a, b, e) => { c.position.set(x, y, z); c.lookAt(a, b, e); r.render(s, c); }; window.ready = 1;
+</script>

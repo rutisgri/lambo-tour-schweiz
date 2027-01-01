@@ -4,7 +4,7 @@ import { cleanLook } from './figure.js';
 import { JOB, TR } from './world.js';
 import { clamp, lerp } from './util.js';
 import { swapTrain } from './railway.js';
-export const PROTO = 13, MAXP = 4;
+export const PROTO = 14, MAXP = 4;
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0, okCar = c => ALL.some(q => q.id === c) ? c : 'sto', okCol = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1583c9', okName = s => String(s ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) || 'Gast';
 const person = p => ({ id: num(p?.id, 0, 1e6) | 0, name: okName(p?.name), car: okCar(p?.car), color: okCol(p?.color), look: cleanLook(p?.look) });
 const ang = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
@@ -63,7 +63,7 @@ class Net {
       case 'v': { if (!P || P.id === this.id || !Array.isArray(m.l)) return; const seen = new Set(); for (const r of m.l.slice(0, 14)) { if (!Array.isArray(r) || !(r[0] >= 0 && r[0] < 14)) continue; const i = r[0] | 0; seen.add(i); let q = P.tr.get(i); if (!q) P.tr.set(i, q = new Motion()); q.push(num(m.k, 0, 1e12), r.slice(1)); } for (const i of P.tr.keys()) if (!seen.has(i)) P.tr.delete(i); if (this.host) this.relay({ ...m, i: from }, from); return; }
       case 'a': if (this.host || !Array.isArray(m.a)) return; for (const r of m.a.slice(0, 8)) { let q = this.ai.get(r[0]); if (!q) this.ai.set(r[0], q = new Motion()); q.push(num(m.k, 0, 1e12), r.slice(1)); } return;
       case 'me': if (!P) return; P.car = okCar(m.car); P.color = okCol(m.color); if (m.look) P.look = cleanLook(m.look); if (this.host) this.relay({ t: 'me', i: from, car: P.car, color: P.color, look: P.look }, from); this.fire('car', P); this.fire('list'); return;
-      case 'rdy': if (!P) return; P.w = typeof m.w === 'string' ? m.w : ''; if (this.host) { this.ready.add(from); this.relay({ t: 'rdy', i: from, w: P.w }, from); if (!P.w) this.L.send(from, JSON.stringify({ t: 'swaps', l: this.swaps })); this.fire('ready'); } this.fire('list'); return;
+      case 'rdy': if (!P) return; P.w = typeof m.w === 'string' ? m.w : ''; if (this.host) { this.ready.add(from); this.relay({ t: 'rdy', i: from, w: P.w }, from); if (!P.w) { this.L.send(from, JSON.stringify({ t: 'swaps', l: this.swaps })); this.L.send(from, '{"t":"feld","k":0}'); for (const [k, r] of this.fields?.() || []) this.L.send(from, JSON.stringify({ t: 'feld', k, r })); } this.fire('ready'); } this.fire('list'); return;
       case 'got': if (this.host && P) this.fire('got', num(m.r, 0, 1e6)); return;
       case 'ski': if (!P || P.id === this.id) return; { const q = { t: 'ski', i: P.id, k: m.k === 'go' ? 'go' : 'fin', p: num(m.p, 0, 99) | 0, d: num(m.d, 0, 9), time: num(m.time, 0, 3600) }; if (this.host) this.relay(q, from); this.fire('ski', P.id, q); } return;
       case 'ice': if (!P || P.id === this.id || typeof m.k !== 'string') return; if (this.host) this.relay({ ...m, i: from }, from); this.fire('ice', P.id, m); return;
@@ -77,6 +77,7 @@ class Net {
       case 'no': this.leave(String(m.why || 'Beitritt nicht möglich').slice(0, 120)); this.scan(); return;
       case 'new': if (m.p) { const p = this.add(m.p); this.fire('list'); this.fire('say', p.name + ' ist dabei'); } return;
       case 'gone': { const p = this.players.get(m.id); if (p) { this.players.delete(m.id); this.fire('gone', p); this.fire('list'); } return; }
+      case 'feld': if (from === 0 && !this.host) { if (!m.k) this.fire('feld', 0); else if ((m.k === 1 || m.k === 2) && Array.isArray(m.r)) this.fire('feld', m.k, m.r.slice(0, 300).map(v => num(v, -2e5, 2e5))); } return;
       case 'swaps': for (const s of (m.l || []).slice(-80)) this.fire('swap', this.cleanSwap(s)); return;
       case 'cop': { const was = this.cop; this.cop = this.cleanCop(m.g); this.fire('cop', was); return; }
       case 'go': this.fire('go', m.job); return;
