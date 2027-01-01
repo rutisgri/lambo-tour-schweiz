@@ -26,6 +26,7 @@
 - Rhein: fliesst nach echten Flussdaten von Chur in den Bodensee, durch den Seerhein in den Untersee und weiter über Schaffhausen bis Basel, mit Brücken für Strasse und Bahn. Bei Neuhausen stürzt er über den Rheinfall, mit Felsen, Gischt und Rauschen, Schloss Laufen und einer Aussichtsterrasse (auf der Karte antippbar). Unterhalb liegen zwei Schnellboote, mit denen man bis Basel fahren kann.
 - Munot in Schaffhausen zum Hineingehen: Tor, Gewölbehalle, gewendelte Rampe im Turm und Zinne mit Blick auf Stadt und Rhein (`src/munot.js`, `src/munotgeo.js`)
 - Löhningen SH nach echtem Ortsplan mit Rebberg und einem begehbaren Haus
+- Bogenschiessplatz in Luzern: 18, 30, 50 und 70 m mit echten Auflagen, Wind und Zielbild, als Training, auf Punkte oder als Duell in Sätzen gegen Computer und abwechselnd im WLAN
 - Skisprungschanze in Engelberg nach dem Vorbild der Titlis-Schanze (K 125, HS 140): Anlauf, Absprung, Haltung in der Luft, Landung, Noten und Wind, als Training, gegen Computer oder abwechselnd im WLAN
 - Eigernordwand als Kletterer: 23 Stände nach der Heckmair-Route, Seil, Sicherungen, Stürze, allein mit Computerpartner oder als Seilschaft im WLAN
 - Haus in Löhningen mit Parkhaus darunter: alle 12 Autos der Karte stehen bereit, über Rampe und Garagentor geht es auf die Strasse, auch zusammen im WLAN
