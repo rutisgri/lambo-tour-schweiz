@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { Body, circle } from './carbody.js';
 import { wheel, sharedMats, compact } from './cars.js';
-import { roads, W, roadPos, ground, cityAt, lakeAt, XING } from './world.js';
+import { roads, W, roadPos, ground, UG, cityAt, lakeAt, XING } from './world.js';
 import { boxesAt } from './city.js';
 import { dress as dressUp } from './figure.js';
 import { clamp, lerp, pick } from './util.js';
-import { on as onMunot, walk as munWalk } from './munotgeo.js'; import { on as onHaus, walk as hausWalk } from './hausgeo.js';
+import { on as onMunot, walk as munWalk } from './munotgeo.js'; import { onP as onHaus, walk as hausWalk } from './hausgeo.js';
 export class Person {
   constructor(look) {
     this.root = new THREE.Group(); const hips = this.hips = new THREE.Group(); hips.position.y = .93; this.root.add(hips); this.head = new THREE.Group(); this.head.position.y = .752; this.head.scale.setScalar(.94); hips.add(this.head);
@@ -18,10 +18,10 @@ export class Person {
     const l = Math.min(1, Math.hypot(mx, my)), top = run ? 5.4 : 3.1, tv = !own ? l * top : Math.abs(my) < .14 ? 0 : my > 0 ? my * top : my * 2; this.v = lerp(this.v, tv, clamp(dt * 9, 0, 1));
     if (own) { if (Math.abs(mx) > .08) this.yaw -= Math.sign(mx) * Math.abs(mx) ** 1.4 * 2.5 * dt; } else if (l > .08) { const a = camYaw + Math.atan2(-mx, my); let d = (a - this.yaw) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.yaw += d * clamp(dt * 10, 0, 1); }
     const ox = this.x, oz = this.z; this.x += Math.sin(this.yaw) * this.v * dt; this.z += Math.cos(this.yaw) * this.v * dt; const R = .34;
-    for (const b of boxesAt(this.x, this.z)) { if (b.mun) continue; const c = Math.cos(b.r), s = Math.sin(b.r), dx = this.x - b.x, dz = this.z - b.z, u = c * dx - s * dz, v = s * dx + c * dz, hu = b.w / 2 + R, hv = b.d / 2 + R; if (Math.abs(u) < hu && Math.abs(v) < hv) { let nu = u, nv = v; if (hu - Math.abs(u) < hv - Math.abs(v)) nu = Math.sign(u) * hu; else nv = Math.sign(v) * hv; this.x = b.x + c * nu + s * nv; this.z = b.z - s * nu + c * nv; } }
+    for (const b of boxesAt(this.x, this.z)) { if (b.mun || UG.on) continue; const c = Math.cos(b.r), s = Math.sin(b.r), dx = this.x - b.x, dz = this.z - b.z, u = c * dx - s * dz, v = s * dx + c * dz, hu = b.w / 2 + R, hv = b.d / 2 + R; if (Math.abs(u) < hu && Math.abs(v) < hv) { let nu = u, nv = v; if (hu - Math.abs(u) < hv - Math.abs(v)) nu = Math.sign(u) * hu; else nv = Math.sign(v) * hv; this.x = b.x + c * nu + s * nv; this.z = b.z - s * nu + c * nv; } }
     for (const q of solids) { const dx = this.x - q.x, dz = this.z - q.z; if (Math.abs(dx) + Math.abs(dz) > 9) continue; if (q.low) continue; const s = Math.sin(q.yaw), c = Math.cos(q.yaw), v = dx * s + dz * c, u = dx * c - dz * s, hu = (q.rw ? q.rw * .7 : 1.02) + R * .5, hv = q.len || (q.hl || 1.3) + 1.05; if (Math.abs(u) < hu && Math.abs(v) < hv) { let nu = u, nv = v; if (hu - Math.abs(u) < hv - Math.abs(v)) nu = Math.sign(u || 1) * hu; else nv = Math.sign(v) * hv; this.x = q.x + c * nu + s * nv; this.z = q.z - s * nu + c * nv; } }
     const deep = (x, z) => { const w = lakeAt(x, z); return w != null && ground(x, z).y < w - .5; }; if (deep(this.x, this.z) && !deep(ox, oz)) { if (!deep(ox, this.z)) this.x = ox; else if (!deep(this.x, oz)) this.z = oz; else { this.x = ox; this.z = oz; } }
-    const M = onMunot(this.x, this.z) ? munWalk(ox, oz, this.x, this.z, this.y) : onHaus(this.x, this.z) && hausWalk(ox, oz, this.x, this.z, this.y); if (M) { this.x = M.x; this.z = M.z; }
+    const M = onMunot(this.x, this.z) ? munWalk(ox, oz, this.x, this.z, this.y) : onHaus(this.x, this.z, this.y) && hausWalk(ox, oz, this.x, this.z, this.y); if (M) { this.x = M.x; this.z = M.z; }
     this.y = lerp(this.y, M ? M.y : ground(this.x, this.z).y + (this.onWalk() ? .11 : 0), clamp(dt * 14, 0, 1)); this.ph += this.v * dt * 2.35; this.anim();
   }
   onWalk() { const g = ground(this.x, this.z); return g.d > .1 && g.d < 2.4 && cityAt(this.x, this.z).d < cityAt(this.x, this.z).c.r; }

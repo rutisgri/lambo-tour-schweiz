@@ -206,7 +206,9 @@ export function terrainH(x, z, cell = 4) {
 }
 /* Fahrbahn- oder Geländehöhe für Fahrzeuge */
 const gi = { y: 0, t: 0, d: 0, bridge: 0 };
+export const UG = { on: false, f: null }; // im Parkhaus gilt der Boden unter der Erde
 export function ground(x, z, out = gi) {
+  if (UG.on) { out.y = UG.f(x, z); out.t = 1; out.d = 5; out.bridge = 0; return out; }
   if (PIERS.length) { const p = pierAt(x, z); if (p) { out.y = Math.max(p.y + p.D, height(x, z, 4)); out.t = 1; out.d = 5; out.bridge = 0; return out; } }
   if (AIR.length) { const a = pavedAt(x, z); if (a) { out.y = a.y; out.t = 1; out.d = 5; out.bridge = 0; return out; } }
   const st = SITES.length && siteAt(x, z); if (st && !st.hs) { out.y = st.y; out.t = 1; out.d = 5; out.bridge = 0; return out; }

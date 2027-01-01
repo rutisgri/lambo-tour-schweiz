@@ -4,7 +4,7 @@ import { cleanLook } from './figure.js';
 import { JOB, TR } from './world.js';
 import { clamp, lerp } from './util.js';
 import { swapTrain } from './railway.js';
-export const PROTO = 24, MAXP = 4;
+export const PROTO = 25, MAXP = 4;
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0, okCar = c => ALL.some(q => q.id === c) ? c : 'sto', okCol = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1583c9', okName = s => String(s ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) || 'Gast';
 const person = p => ({ id: num(p?.id, 0, 1e6) | 0, name: okName(p?.name), car: okCar(p?.car), color: okCol(p?.color), look: cleanLook(p?.look) });
 const ang = (a, b, t) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return a + d * t; };
@@ -88,7 +88,7 @@ class Net {
       case 'again': this.fire('again', num(m.d, 3, 12)); return;
     }
   }
-  cleanSwap(s) { const L = s?.left, T = s?.take, R = s?.tr ? swapTrain(s) : null, mark = a => { if (R) a.tr = R; return a; }; return { take: Array.isArray(T) ? [num(T[0], -1e6, 1e6), num(T[1], -1e6, 1e6)] : null, left: L ? { id: okCar(L.id), color: okCol(L.color), x: num(L.x, -1e6, 1e6), z: num(L.z, -1e6, 1e6), yaw: num(L.yaw, -100, 100) } : null, craft: Array.isArray(s?.craft) ? mark([num(s.craft[0], 0, 299) | 0, ...s.craft.slice(1, 5).map(v => num(v, -1e6, 1e6))]) : null }; }
+  cleanSwap(s) { const L = s?.left, T = s?.take, R = s?.tr ? swapTrain(s) : null, mark = a => { if (R) a.tr = R; return a; }; return { take: Array.isArray(T) ? [num(T[0], -1e6, 1e6), num(T[1], -1e6, 1e6)] : null, left: L ? { id: okCar(L.id), color: okCol(L.color), x: num(L.x, -1e6, 1e6), z: num(L.z, -1e6, 1e6), yaw: num(L.yaw, -100, 100), ...(L.ug ? { ug: 1 } : {}) } : null, craft: Array.isArray(s?.craft) ? mark([num(s.craft[0], 0, 299) | 0, ...s.craft.slice(1, 5).map(v => num(v, -1e6, 1e6))]) : null }; }
   // 20 Meldungen je Sekunde
   get rider() { return this.others.find(p => p.ride === this.id); } // wer bei mir mitfährt
   tick(mine, foot, ai, craft = -1, ride = -1, cars) { if (!this.on || this.players.size < 2) return; const now = performance.now(); if (now - this.last < 48) return; this.last = now; const m = this.me(); if (m) { m.w = this.world; m.ride = ride; } const key = this.path ? craft + '/' + mine[5] : ''; if (key !== this.pk) { this.pk = key; this.pc = 0; } const k = Math.round(now); this.toAll({ t: 's', i: this.id, k, w: this.world, d: mine, ...(craft === -1 ? {} : { c: craft }), ...(ride < 0 ? {} : { r: ride }), ...(foot ? { f: foot } : {}), ...(this.host && this.clock ? { l: +this.clock.toFixed(2) } : {}), ...(this.path && this.pc++ % 5 === 0 ? { p: this.path() } : {}) }); if (this.host && ai?.length) this.toAll({ t: 'a', k, a: ai }); if (cars && this.rider && (this.odd = !this.odd)) this.toAll({ t: 'v', i: this.id, k, l: cars() }); }
