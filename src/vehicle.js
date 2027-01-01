@@ -23,6 +23,7 @@ export class Vehicle {
     a -= dir * drag * sp * sp + dir * Math.min(sp / dt, on ? D.roll ?? .22 : (gravel ? 3 + sp * .13 : 1.6 + sp * .10) * (D.mud ?? 1)); if (!thr && !brk) a -= dir * Math.min(sp / dt, D.coast ?? .9);
     if (!this.air) a -= Math.sin(this.pitch) * g * -1 * -1; // Hangabtrieb: pitch>0 = Nase hoch
     if (this.air) a = -dir * drag * sp * sp;
+    if (!this.air && thr > .1) { const v0 = (two === 'velo' || two === 'brett' ? on ? 3.2 : 2.5 : 3.6) * clamp(1.15 - Math.max(0, this.pitch), .3, 1); if (this.vx < v0) a = Math.max(a, .25 + 2 * (1 - Math.max(0, this.vx) / v0)); } // auf Schnee, Wiese und am Hang geht es mindestens im Schritttempo voran
     this.vx += a * dt; if (sp < .25 && !thr && !rev && Math.abs(this.pitch) < .25) this.vx = 0; this.ax = lerp(this.ax, a, clamp(dt * 7, 0, 1));
     // Gieren mit Haftgrenze
     const lim = mu * g / Math.max(sp, 3), want = this.vx / this.L * Math.tan(this.steer), hs = inp.hand && sp > 5; let r = clamp(want, -lim * (hs ? 1.7 : 1), lim * (hs ? 1.7 : 1)); if (!two && thr > .8 && sp > 6 && sp < 45 && Math.abs(want) > lim * .8) r *= 1.12;
