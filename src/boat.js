@@ -1,11 +1,11 @@
 // Schnellboote auf den Seen: Stege, Fahrverhalten, Modell, Gischt und Kielwasser
 import * as THREE from 'three';
-import { atFall, rivS, W, TR, SIZE, ground, height, lakeAt, nearestRoad, roadPos, PIERS, pierPos } from './world.js';
+import { atFall, rivName, W, TR, SIZE, ground, height, lakeAt, nearestRoad, roadPos, PIERS, pierPos } from './world.js';
 import { boxesAt } from './city.js';
 import { clamp, lerp, rng } from './util.js';
 export const LAKES = ['Genfersee', 'Bodensee', 'Untersee', 'Lago Maggiore', 'Walensee', 'Zugersee', 'Bielersee', 'Zürichsee', 'Neuenburgersee', 'Murtensee', 'Vierwaldstättersee', 'Comersee', 'Lac d’Annecy', 'Luganersee', 'Brienzersee', 'Thunersee', 'Lago d’Iseo', 'Lac du Bourget'];
 const HALF = 3.7, HW = 1.2; // halbe Länge und Breite
-export const lakeName = (x, z) => { const i = W.lakes.findIndex(([, p]) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; }); return i < 0 ? rivS(x, z) > 0 ? 'Rhein' : null : LAKES[i]; };
+export const lakeName = (x, z) => { const i = W.lakes.findIndex(([, p]) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; }); return i < 0 ? rivName(x, z) : LAKES[i]; };
 export const BSPOTS = PIERS.flatMap((p, i) => [[1, i % 2 ? 'blitz' : 'riva'], [-1, i % 2 ? 'riva' : 'blitz']].map(([s, id]) => { const o = pierPos(p, 13, s * 2.75); return { id, x: o.x, y: p.y, z: o.z, yaw: p.yaw, p }; }));
 // genug Wasser unter dem Kiel, keine Mauer, kein Steg, keine tiefe Brücke
 export function wet(x, z) {
