@@ -6,7 +6,7 @@ import { addBox } from './city.js';
 import { CELL as C, cellUV } from './textures.js';
 import { RO, RI, ZF, PW, TO, TI, TC, AH, DH, T1, PR, GD, GW, RC, AE, AT, A0, tx, tz, PILL, CAP, GUN, SEAT, ramp, gate, door, vault, wrap } from './munotgeo.js';
 const { PI, sin, cos, hypot, abs, max, min, floor, ceil } = Math, W = 4;
-class Mesh { constructor(light) { this.p = []; this.n = []; this.u = []; this.c = light ? [] : null; this.L = light; this.i = []; }
+export class Mesh { constructor(light) { this.p = []; this.n = []; this.u = []; this.c = light ? [] : null; this.L = light; this.i = []; }
   q(P, U, cell, N) { // vier Ecken, Kachelkoordinaten in Metern/4, gewünschte Seite
     const k = this.p.length / 3, a = P[0], b = P[1], d = P[3], e = P[2], ax = e[0] - a[0], ay = e[1] - a[1], az = e[2] - a[2], bx = d[0] - b[0], by = d[1] - b[1], bz = d[2] - b[2]; let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = hypot(x, y, z); if (l < 1e-5) return; x /= l; y /= l; z /= l; const f = x * N[0] + y * N[1] + z * N[2] < 0; if (f) { x = -x; y = -y; z = -z; }
     const u0 = floor((U[0][0] + U[2][0]) / 2), v0 = floor((U[0][1] + U[2][1]) / 2); for (let j = 0; j < 4; j++) { const p = P[j]; this.p.push(...p); this.n.push(x, y, z); const c = cellUV(cell, max(0, min(1, U[j][0] - u0)), max(0, min(1, U[j][1] - v0)), 1, 1); this.u.push(c[0], c[1]); if (this.c) this.c.push(...this.L(p, [x, y, z])); } this.i.push(...(f ? [k, k + 2, k + 1, k, k + 3, k + 2] : [k, k + 1, k + 2, k, k + 2, k + 3])); }

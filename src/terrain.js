@@ -1,6 +1,6 @@
 // Gelände mit Detailstufen
 import * as THREE from 'three';
-import { rivS, terrainH, SIZE, W, forest, lakeNear, cityAt, TR, farm, airAt, snowAt, wet, built, TOWN, townLevel } from './world.js';
+import { HAU, rivS, terrainH, SIZE, W, forest, lakeNear, cityAt, TR, farm, airAt, snowAt, wet, built, TOWN, townLevel } from './world.js';
 import { clamp, smooth } from './util.js';
 import { groundTextures, waterNormal } from './textures.js';
 const N = 40, SK = 1;
@@ -9,14 +9,14 @@ function indices() { const M = N + 1 + SK * 2, a = []; for (let j = 0; j < M - 1
 export function terrainMaterial(tex, hq) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: .8 });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tG: { value: tex.grass }, tR: { value: tex.rock }, tRN: { value: tex.rockN }, tGN: { value: tex.grassN }, uPo: { value: m.userData.po = Array.from({ length: 4 }, () => new THREE.Vector4(1e7, 1e7, 0, 0)) }, uPd: { value: m.userData.pd = Array.from({ length: 4 }, () => new THREE.Vector2(1, 0)) } });
+    Object.assign(s.uniforms, { tG: { value: tex.grass }, tR: { value: tex.rock }, tRN: { value: tex.rockN }, tGN: { value: tex.grassN }, uPo: { value: m.userData.po = Array.from({ length: 4 }, () => new THREE.Vector4(1e7, 1e7, 0, 0)) }, uHs: { value: HAU ? new THREE.Vector4(HAU.x, HAU.z, HAU.sn, HAU.cs) : new THREE.Vector4(1e7, 1e7, 1, 0) }, uPd: { value: m.userData.pd = Array.from({ length: 4 }, () => new THREE.Vector2(1, 0)) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aB; attribute float aP; attribute vec2 aS; varying vec2 vS; varying float vP; varying vec4 vB; varying vec3 vW; varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=aB; vP=aP; vS=aS; vW=position; vN2=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vB; varying vec2 vS; varying float vP; varying vec3 vW; varying vec3 vN2; uniform sampler2D tG,tR,tRN,tGN; uniform vec4 uPo[4]; uniform vec2 uPd[4]; float gRock; float gSnow;
+varying vec4 vB; varying vec2 vS; varying float vP; varying vec3 vW; varying vec3 vN2; uniform sampler2D tG,tR,tRN,tGN; uniform vec4 uPo[4]; uniform vec2 uPd[4]; uniform vec4 uHs; float gRock; float gSnow;
 float hh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`)
       .replace('#include <map_fragment>', `
- ${TR ? '' : 'if(vS.x>.0) discard; for(int i=0;i<4;i++){ vec2 q=vW.xz-uPo[i].xy; float u=dot(q,uPd[i]), v=abs(q.x*uPd[i].y-q.y*uPd[i].x), e=vW.y-uPo[i].z; if(u>-3.5&&u<24.&&v<6.6&&e>-.4&&e<8.8) discard; }'}
+ ${TR ? '' : 'if(vS.x>.0) discard; { /* Untergeschoss des Hauses in Löhningen */ vec2 h=vW.xz-uHs.xy; if(abs(dot(h,uHs.zw))<8.1){ float w=dot(h,vec2(-uHs.w,uHs.z)); if(w>-2.25&&w<7.9) discard; } } for(int i=0;i<4;i++){ vec2 q=vW.xz-uPo[i].xy; float u=dot(q,uPd[i]), v=abs(q.x*uPd[i].y-q.y*uPd[i].x), e=vW.y-uPo[i].z; if(u>-3.5&&u<24.&&v<6.6&&e>-.4&&e<8.8) discard; }'}
  vec3 n0=normalize(vN2); float dist=length(vViewPosition); float sl=n0.y;
  vec4 g1=texture2D(tG,vW.xz*.16), g2=texture2D(tG,vW.xz*.021+.37); float mac=nn(vW.xz*.013), mac2=nn(vW.xz*.05);
  vec3 grass=mix(g1.rgb,g2.rgb*1.08,.35+.4*smoothstep(20.,160.,dist)); grass*=mix(vec3(.80,.92,.72),vec3(1.22,1.10,.92),mac); grass=mix(grass,grass*vec3(1.16,1.02,.72),smoothstep(55.,130.,vW.y)*.7);

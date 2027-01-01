@@ -1,6 +1,6 @@
 // Strassenkörper, Trottoirs, Leitplanken, Viadukte, Lawinengalerien, Schilder
 import * as THREE from 'three';
-import { wet, roads, W, roadDist, cityAt, natH, height, lakeAt, roadPos, railDist } from './world.js';
+import { ORTE, DORF, built, nearestRoad, wet, roads, W, roadDist, cityAt, natH, height, lakeAt, roadPos, railDist } from './world.js';
 import { Geo, smooth, lerp, rng } from './util.js';
 import { CELL, cellUV } from './textures.js';
 const T = 640;
@@ -67,8 +67,9 @@ function signTex(draw, w = 512, h = 256) { const c = document.createElement('can
 function signs(scene) {
   const post = new THREE.MeshStandardMaterial({ color: '#8d9296', metalness: .7, roughness: .4 }), back = new THREE.MeshStandardMaterial({ color: '#9a9ea1', metalness: .5, roughness: .5 }), o = {}, F = '"Helvetica Neue",Arial,sans-serif';
   const put = (r, s, side, dir, tex, w, h, y0) => { roadPos(r, s, side * (r.hw + (y0 > 2 ? 1.2 : 1.6)), o); const g = new THREE.Group(); g.position.set(o.x, o.y, o.z); g.rotation.y = o.yaw + (dir > 0 ? Math.PI : 0); const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .45, emissive: '#fff', emissiveMap: tex, emissiveIntensity: .12 })); f.position.set(0, y0 + h / 2, .05); const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, .05), back); b.position.set(0, y0 + h / 2, 0); g.add(f, b); for (const k of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, y0 + h + 1, 6), post); p.position.set(k * w * .36, (y0 + h - 1) / 2, -.06); g.add(p); } g.traverse(m => { m.castShadow = true; }); g.userData.far = 340; (scene.userData.props ||= []).push(g); };
-  for (const c of W.cities) {
+  for (const c of ORTE) {
     const name = signTex((g, w, h) => { g.fillStyle = '#0f4fa8'; g.beginPath(); g.roundRect(0, 0, w, h, 26); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.roundRect(9, 9, w - 18, h - 18, 20); g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; let f = 104; do { g.font = `700 ${f}px ${F}`; f -= 4; } while (g.measureText(c.n).width > w - 60); g.fillText(c.n, w / 2, h / 2 + 6); });
+    if (c === DORF) { const r = nearestRoad(c.x, c.z, true).r; let a = -1, b = -1; for (let i = 0; i < r.n; i++) if (cityAt(r.X[i], r.Z[i]).c === c && Math.hypot(r.X[i] - c.x, r.Z[i] - c.z) < 345) { if (a < 0) a = i; b = i; } if (a > 0) { put(r, r.S[a] - 12, 1, 1, name, 2.6, 1.3, 1.1); put(r, r.S[b] + 12, -1, -1, name, 2.6, 1.3, 1.1); } continue; }
     for (const r of roads) if (r.k === 0 && (r.a === c.n || r.b === c.n)) {
       const start = r.a === c.n, at = d => start ? d : r.len - d, dirIn = start ? -1 : 1, other = W.cities.find(q => q.n === (start ? r.b : r.a)); let s = 0; for (let i = 0; i < r.n; i++) { const k = start ? i : r.n - 1 - i; if (Math.hypot(r.X[k] - c.x, r.Z[k] - c.z) > c.r * 1.06) { s = Math.abs(r.S[k] - (start ? 0 : r.len)); break; } }
       if (s) put(r, at(s), dirIn, dirIn, name, 2.6, 1.3, 1.1);
