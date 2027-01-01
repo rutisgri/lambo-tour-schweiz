@@ -102,7 +102,8 @@ const LM = {
     return { g, w: 44, d: 44, h: 47 }; },
   prime() { const g = new Geo(); box(g, 0, -4, 0, 21, 46, 18, C.glass, 3, 3); box(g, 4, 42, 0, 27, 34, 18, C.glass, 3, 3); return { g, w: 24, d: 20, h: 76 }; },
 };
-const PLACE = [['Zürich', 'grossmuenster', 0], ['Zürich', 'prime', 1], ['Bern', 'zytglogge', 0], ['Bern', 'bundeshaus', 0], ['Basel', 'muenster', 0], ['Basel', 'prime', 1], ['Lausanne', 'kathedrale', 0], ['Genf', 'kathedrale', 0], ['Montreux', 'chillon', 2], ['Luzern', 'kapell', 2], ['Bellinzona', 'castel', 0], ['Freiburg', 'kathedrale', 0], ['St. Gallen', 'grossmuenster', 0], ['Lugano', 'kirche', 0], ['Schaffhausen', 'munot', 0]];
+const PLACE = [['Montreux', 'chillon', 2], ['Luzern', 'kapell', 2]]; // die übrigen stehen in town.js an ihrer echten Lage
+export const landmark = id => LM[id] ? LM[id]() : { g: H.kirche.near, w: 9, d: 24, h: 30 };
 
 /* ---------- Kollision ---------- */
 const boxes = new Map(), BG = 40; export const obstacles = [];
@@ -114,7 +115,6 @@ function sat(a, b, gap) { const dx = b.x - a.x, dz = b.z - a.z; for (const [p, q
 function clearOfRoads(o, m) { const c = Math.cos(o.r), s = Math.sin(o.r), n = Math.ceil(o.w / 5), k = Math.ceil(o.d / 5); for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) { const a = (i / n - .5) * o.w, b = (j / k - .5) * o.d; if (clearDist(o.x + c * a + s * b, o.z - s * a + c * b) < m) return false; } return true; }
 function fits(o, gap = 0, clear = 1.4, lakeM = true) { const c = Math.cos(o.r), s = Math.sin(o.r); for (const u of [-.5, -.17, .17, .5]) for (const v of [-.5, 0, .5]) { const a = u * o.w, b = v * o.d, x = o.x + c * a + s * b, z = o.z - s * a + c * b; if (clearDist(x, z) < clear || airAt(x, z, 8) || pierAt(x, z, 7)) return false; if (lakeM && lakeAt(x, z) != null) return false; } return !overlaps(o, gap); }
 
-const STY = { nord: { near: ['nA', 'nB', 'nC', 'nF', 'nA', 'nB'], out: ['mA', 'nC', 'mA', 'mB'] }, bern: { near: ['bA', 'bB', 'bA'], out: ['nC', 'mA', 'nA'] }, west: { near: ['wA', 'wB', 'wA', 'sB'], out: ['mA', 'wB', 'mB'] }, sued: { near: ['sA', 'sB', 'sA'], out: ['sB', 'mA', 'sA'] }, chalet: { near: ['cA', 'cC', 'cB', 'cA'], out: ['cB', 'cA', 'stadel'] } };
 export function buildCities(scene, mat, items) {
   const R = rng(4711), v = {}, put = (t, o) => { const h = H[t]; items.push({ t, x: o.x, y: o.y, z: o.z, r: o.r, s: o.s || 1, c: h.tints ? pick(R, h.tints) : '#ffffff' }); addBox({ ...o, h: h.h }); };
   const yFor = o => { const c = Math.cos(o.r), s = Math.sin(o.r); let m = -1e9; for (const [u, w] of [[-.4, .55], [.4, .55], [0, .55], [0, 0]]) m = Math.max(m, height(o.x + c * u * o.w + s * w * o.d, o.z - s * u * o.w + c * w * o.d)); return m + .05; };
@@ -127,18 +127,9 @@ export function buildCities(scene, mat, items) {
     if (!best) { console.warn('kein Platz', cn, id); continue; }
     best.y ??= yFor(best); const m = new THREE.Mesh(L.g.build(), mat); m.position.set(best.x, best.y, best.z); m.rotation.y = best.r; m.castShadow = m.receiveShadow = true; m.userData.far = 3200; (scene.userData.props ||= []).push(m); addBox({ ...best, h: L.h }); (scene.userData.landmarks ||= []).push({ id, city: cn, ...best });
   }
-  // Randbebauung entlang der Strassen
-  for (const c of W.cities) {
-    const S0 = STY[c.s], big = ['Zürich', 'Basel', 'Genf'].includes(c.n), S = big ? S0 : { near: S0.near, out: S0.out.map(t => t === 'mB' ? S0.near[1] : t) }; { let b = null; for (let k = 0; k < 160 && !b; k++) { const a = R() * 6.28, d = 45 + R() * c.r * .6, o = { x: c.x + Math.sin(a) * d, z: c.z + Math.cos(a) * d, r: a + Math.PI, w: 9, d: 24 }; if (fits(o, 2, 2.6)) b = o; } if (b) { b.y = yFor(b); put('kirche', b); } }
-    const alp = c.s === 'chalet';
-    for (const r of roads) { if (r.k === 2) continue; let any = false; for (let i = 0; i < r.n; i += 8) if (Math.hypot(r.X[i] - c.x, r.Z[i] - c.z) < c.r) { any = true; break; } if (!any) continue;
-      for (const side of [1, -1]) { let s = 4; while (s < r.len - 4) { roadPos(r, s, 0, v); const D = Math.hypot(v.x - c.x, v.z - c.z); if (D > c.r) { s += 20; continue; } const core = D < c.r * (.55 + .2 * R()), t = pick(R, core ? S.near : S.out), h = H[t]; const back = r.hw + 2.6 + (core && !alp ? .3 : 3 + R() * 4) + h.d / 2; roadPos(r, s + h.w / 2, side * back, v); const o = { x: v.x, z: v.z, r: v.yaw + (side > 0 ? Math.PI / 2 : -Math.PI / 2), w: h.w, d: h.d }; const dens = core ? 1 : .72;
-        if (R() < dens && fits(o, core && !alp ? -.35 : 1.5, core ? 2.5 : 3.5)) { const y = yFor(o); const lo = Math.min(height(o.x, o.z), natH(o.x, o.z)); if (y - lo < (alp ? 3 : 4.2)) { o.y = y; put(t, o); s += h.w + (core && !alp ? .05 : 3 + R() * 8); continue; } } s += 3.5; } } }
-    // Hinterhöfe und zweite Reihe
-    for (let k = 0; k < c.r * 1.1; k++) { const a = R() * 6.283, d = Math.sqrt(R()) * c.r * .95, x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d, nr = nearestRoad(x, z), t = pick(R, d < c.r * .6 ? S.near : S.out), h = H[t]; const o = { x, z, r: (nr ? Math.atan2(nr.r.X[Math.min(nr.i + 1, nr.r.n - 1)] - nr.r.X[nr.i], nr.r.Z[Math.min(nr.i + 1, nr.r.n - 1)] - nr.r.Z[nr.i]) : 0) + Math.PI / 2 * Math.floor(R() * 4), w: h.w, d: h.d }; if (clearDist(x, z) > 70 || !fits(o, 2.5, 3.5)) continue; o.y = yFor(o); if (o.y - Math.min(height(x, z), natH(x, z)) > (alp ? 2.6 : 3.6)) continue; put(t, o); }
-  }
+  for (const o of scene.userData.solids || []) addBox(o);
   // Höfe, Weiler, Dörfer an Überlandstrassen
-  for (const r of roads) { if (r.k) continue; let s = 130; while (s < r.len - 130) { roadPos(r, s, 0, v); const ca = cityAt(v.x, v.z); if (ca.d < ca.c.r * 1.15 || v.b > .05) { s += 40; continue; } const y = v.y, alp = y > 45 || ca.c.s === 'chalet', n = R() < .33 ? 7 + R() * 12 | 0 : 1 + R() * 3 | 0; const sued = ca.c.s === 'sued';
+  for (const r of roads) { if (r.k) continue; let s = 130; while (s < r.len - 130) { roadPos(r, s, 0, v); const ca = cityAt(v.x, v.z); if (ca.d < ca.c.r * 1.22 || v.b > .05) { s += 40; continue; } const y = v.y, alp = y > 45 || ca.c.s === 'chalet', n = R() < .33 ? 7 + R() * 12 | 0 : 1 + R() * 3 | 0; const sued = ca.c.s === 'sued';
     if (n > 7) { for (const sd of [1, -1]) { roadPos(r, s + 55 + R() * 40, sd * (r.hw + 20), v); const o = { x: v.x, z: v.z, r: v.yaw + (sd > 0 ? Math.PI / 2 : -Math.PI / 2), w: 9, d: 24 }; if (fits(o, 2, 3)) { o.y = yFor(o); if (o.y - height(o.x, o.z) < 5) { put('kirche', o); break; } } } }
     for (let i = 0; i < n; i++) { const t = alp ? pick(R, ['cA', 'cB', 'cB', 'stadel', 'cA']) : sued ? pick(R, ['sB', 'sA', 'stadel']) : pick(R, ['farm', 'nB', 'farm', 'nF', 'cA']), h = H[t], sd = R() < .5 ? 1 : -1; roadPos(r, s + i * 9 + R() * 8, sd * (r.hw + 5 + R() * (n > 7 ? 22 : 34) + h.d / 2), v); const o = { x: v.x, z: v.z, r: v.yaw + (sd > 0 ? Math.PI / 2 : -Math.PI / 2) + (R() - .5) * .5, w: h.w, d: h.d }; if (!fits(o, 3, 4)) continue; o.y = yFor(o); if (o.y - height(o.x, o.z) > 2.6 || Math.abs(o.y - y) > 6) continue; put(t, o); }
     s += 170 + R() * 260 + n * 9; } }

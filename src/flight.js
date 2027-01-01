@@ -1,6 +1,7 @@
 // Flugverhalten: vereinfachte Jets und Helikopter, auch mit dem Daumen gut zu landen
 import { ground, SIZE, lakeAt, pavedAt } from './world.js';
 import { boxesAt } from './city.js';
+import { houseAt } from './town.js';
 import { clamp, lerp } from './util.js';
 const G = 9.81, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const inside = (b, x, z, r) => { const c = Math.cos(b.r), s = Math.sin(b.r), dx = x - b.x, dz = z - b.z; return Math.abs(c * dx - s * dz) < b.w / 2 + r && Math.abs(s * dx + c * dz) < b.d / 2 + r; };
@@ -11,7 +12,7 @@ export class Flyer {
   get air() { return this.y - this.gy; }
   get rpm() { return this.pw * 1000; }
   floor(x, z) { // tragende Höhe: Gelände, Belag, für den Helikopter auch Dächer
-    let y = ground(x, z).y; const w = lakeAt(x, z); this.water = w != null && w > y; if (this.water) y = w; if (this.def.heli) for (const b of boxesAt(x, z)) if (inside(b, x, z, .5)) { const t = foot(b) + (b.h || 0); if (this.y > t - .8 && t > y) { y = t; this.water = false; } } return y; }
+    let y = ground(x, z).y; const w = lakeAt(x, z); this.water = w != null && w > y; if (this.water) y = w; if (this.def.heli) { const h = houseAt(x, z, .5); if (h && h.q <= .935) { const t = (h.gy ??= ground(h.x, h.z).y) + h.top; if (this.y > t - .8 && t > y) { y = t; this.water = false; } } } if (this.def.heli) for (const b of boxesAt(x, z)) if (inside(b, x, z, .5)) { const t = foot(b) + (b.h || 0); if (this.y > t - .8 && t > y) { y = t; this.water = false; } } return y; }
   step(dt, i, scatter) { // i: x rechts, y steigen/vorwärts, gas, brake; Rückgabe: null | 'sanft' | 'hart' | 'crash' | 'wasser'
     this.time += dt; const ev = this.def.heli ? this.heli(dt, i) : this.jet(dt, i); this.vx = this.v;
     const m = 260, out = this.x < SIZE.x0 + m || this.x > SIZE.x1 - m || this.z < SIZE.z0 + m || this.z > SIZE.z1 - m; if (out) { const t = Math.atan2(-this.x, -this.z), d = wrap(t - this.yaw); this.yaw += clamp(d, -1.1 * dt, 1.1 * dt); this.edge = true; this.x = clamp(this.x, SIZE.x0 + 40, SIZE.x1 - 40); this.z = clamp(this.z, SIZE.z0 + 40, SIZE.z1 - 40); } else this.edge = false;

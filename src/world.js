@@ -8,8 +8,21 @@ import { AREAS, initSki, skiLevel, skiDist } from './skiarea.js';
 // Auftrag für diesen Start: ohne Eintrag die Schweiz, sonst eine Rennstrecke (gilt genau einmal)
 const takeJob = () => { let s = null; try { s = localStorage.getItem('lts.job'); localStorage.removeItem('lts.job'); } catch {} if (!s && window.name.startsWith('{')) s = window.name; window.name = ''; try { s = JSON.parse(s); } catch { s = null; } const U = new URLSearchParams(location.search), u = U.get('track'); if (u) s = { ...s, track: u, ...(U.get('car') ? { car: U.get('car') } : {}) }; return s && (LOAD[s.track] || s.net) ? s : null; };
 export const JOB = takeJob(), setJob = j => { const s = j ? JSON.stringify(j) : ''; try { s ? localStorage.setItem('lts.job', s) : localStorage.removeItem('lts.job'); } catch {} window.name = s; };
-const D = LOAD[JOB?.track] ? await LOAD[JOB.track]() : await import('./data/world.js'), W = D.WORLD, HEIGHT_B64 = D.HEIGHT_B64;
+const D = LOAD[JOB?.track] ? await LOAD[JOB.track]() : await import('./data/world.js'), W = D.WORLD, HEIGHT_B64 = D.HEIGHT_B64, TD = W.track ? null : await import('./data/towns.js');
+if (TD) W.roads = TD.ROADS.slice(); // echte Ortspläne: Landstrassen, Kreisel, Ortsstrassen
 export { W, TRACKS };
+/* ---------- Orte: echte Grundrisse, Flüsse und Uferlinien (S: Abstand zum Ufer, innen positiv; D: Bebauungsdichte) ---------- */
+export const TOWN = TD ? TD.TOWNS.map((t, id) => { const c = W.cities.find(c => c.n === t.n), P = t.w.map(([y, rings]) => { let a = 1e9, b = -1e9, e = 1e9, f = -1e9; for (const [x, z] of rings[0]) { a = Math.min(a, x); b = Math.max(b, x); e = Math.min(e, z); f = Math.max(f, z); } return { y, rings, a, b, e, f }; }); return { ...t, id, c, x: c.x, z: c.z, P, R: (t.nn >> 1) * 3 }; }) : [];
+const TG = new Map(); for (const t of TOWN) for (let a = Math.floor((t.x - t.R) / 128); a <= (t.x + t.R) / 128; a++) for (let b = Math.floor((t.z - t.R) / 128); b <= (t.z + t.R) / 128; b++) TG.set(a * 4096 + b, t);
+export const townAt = (x, z) => TOWN.length ? TG.get(Math.floor(x / 128) * 4096 + Math.floor(z / 128)) : undefined;
+const inP = (p, x, z) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
+const wetT = (t, x, z) => { if (!t.S) return -99; const n = t.sn, u = (x - t.x) / 3 + (n >> 1), v = (z - t.z) / 3 + (n >> 1); if (u < 0 || v < 0 || u >= n - 1 || v >= n - 1) return -99; const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i, S = t.S; return (S[k] * (1 - a) + S[k + 1] * a) * (1 - b) + (S[k + n] * (1 - a) + S[k + n + 1] * a) * b; };
+export const wet = (x, z) => { const t = townAt(x, z); return t && t.S ? wetT(t, x, z) : -99; };
+// Pegel des nächsten Gewässers im Ort; Flüsse folgen dem Gefälle
+export function townLevel(t, x, z) { let p = t.P[0]; if (t.P.length > 1) { let bd = 1e9; for (const q of t.P) { const d = Math.max(q.a - x, x - q.b, q.e - z, z - q.f, 0); if (d > bd) continue; let e = d; if (d < 1e-9 || d < 60) { e = 1e9; if (inP(q.rings[0], x, z)) e = 0; else for (const c of q.rings[0]) e = Math.min(e, Math.hypot(c[0] - x, c[1] - z)); } if (e < bd) { bd = e; p = q; } } } if (p.y != null) return p.y;
+  const r = t.r, n = r[0], u = clamp((x - t.x) / 24 + (n >> 1), 0, n - 1.01), v = clamp((z - t.z) / 24 + (n >> 1), 0, n - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i + 1; return (r[k] * (1 - a) + r[k + 1] * a) * (1 - b) + (r[k + n] * (1 - a) + r[k + n + 1] * a) * b; }
+export const built = (x, z) => { const t = townAt(x, z); if (!t) return 0; const n = t.dn, u = clamp((x - t.x + t.R) / 9, 0, n - 1.01), v = clamp((z - t.z + t.R) / 9, 0, n - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i, D = t.D; return ((D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + n] * (1 - a) + D[k + n + 1] * a) * b) / 255; };
+const shore = (x, z, h) => { const t = townAt(x, z); if (!t || !t.S) return h; const s = wetT(t, x, z); if (s < -60) return h; const lv = townLevel(t, x, z), T = t.P.some(p => p.y == null) ? 4.4 : 2.6, d = Math.max(-s - 3, 0); h = Math.min(h, lv + T + d * .8); if (h < lv + 1.2 && s > -30 && oldLake(x, z) == null) h = Math.max(h, lerp(lv + 1.2, h, smooth(5, 30, -s))); return h; };
 /* ---------- Flughäfen: u entlang der Piste, v nach rechts zum Terminal ---------- */
 export const AIR = W.track ? [] : AIRPORTS.map(a => ({ ...a, cs: Math.cos(a.yaw), sn: Math.sin(a.yaw), R: Math.hypot(a.L, a.B) / 2 }));
 for (const a of AIR) W.roads.push({ a: 'Flughafen', b: a.n, k: 1, w: 6.4, p: a.road });
@@ -38,6 +51,7 @@ export async function loadWorld() {
   const raw = await inflate(HEIGHT_B64); if (D.MASK_B64) MASK = await inflate(D.MASK_B64);
   const n = NX * NZ; H = new Float32Array(n);
   for (let j = 0; j < NZ; j++) { let a = 0; for (let i = 0; i < NX; i++) { const k = j * NX + i; a = (a + raw[k] + (raw[k + n] << 8)) & 65535; H[k] = a / 128 - 20; } }
+  for (const t of TOWN) { t.D = await inflate(t.d); t.B = await inflate(t.b); if (t.s) { const q = new Int8Array((await inflate(t.s)).buffer); t.S = Float32Array.from(q, v => Math.sign(v) * v * v / 256); } }
   if (W.track) indexTrack(); indexRoads(); indexLakes();
 }
 function dem(x, z) { // quadratischer B-Spline: weich, 9 Stützpunkte
@@ -55,7 +69,7 @@ function matterhorn(x, z) { // markante Pyramide mit vier Graten und schiefem Gi
   let u = x - MH[0], v = z - MH[1]; const d = Math.hypot(u, v); if (d > 270) return -1; const t = 1 - d / 270; u += t * t * 20 + (noise(x / 55, z / 55, 78) - .5) * 44 * (1 - t); v += (noise(x / 55, z / 55, 79) - .5) * 44 * (1 - t); const c = .82, s = .57, a = Math.abs(u * c - v * s), b = Math.abs(u * s + v * c), q = (Math.max(a, b) * .42 + (a + b) * .62) / 235;
   return 100 + 262 * Math.pow(Math.max(0, 1 - q), 1.28) + (.5 - Math.abs(noise(x / 24, z / 24, 77) - .5) * 2) * 22 * (1 - t * .75);
 }
-function natural(x, z) { if (TR) return relief(x, z); const h = AIR.length || STN.length ? level(x, z, relief(x, z)) : relief(x, z); return AREAS.length ? skiLevel(x, z, h) : h; }
+function natural(x, z) { if (TR) return relief(x, z); const h = shore(x, z, AIR.length || STN.length ? level(x, z, relief(x, z)) : relief(x, z)); return AREAS.length ? skiLevel(x, z, h) : h; }
 function relief(x, z) {
   let h = dem(x, z); if (TR) return h; const mh = Math.abs(x - MH[0]) < 270 && Math.abs(z - MH[1]) < 270 ? matterhorn(x, z) : -1;
   if (mh > h) { const zc = W.cities[5], k = smooth(zc.r * .72, zc.r * 1.02, Math.hypot(x - zc.x, z - zc.z)); return h + (mh - h) * k; }
@@ -67,7 +81,8 @@ function relief(x, z) {
 }
 
 /* ---------- Strassen ---------- */
-export const roads = W.roads.map((r, id) => { const n = r.p.length / 3, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), S = new Float32Array(n), B = new Float32Array(n); for (let i = 0; i < n; i++) { X[i] = r.p[i * 3]; Y[i] = r.p[i * 3 + 1]; Z[i] = r.p[i * 3 + 2]; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : 0; } return { id, a: r.a, b: r.b, k: r.k, hw: r.w / 2, n, X, Y, Z, S, B, len: S[n - 1] }; });
+const REACH = 58;
+export const roads = W.roads.map((r, id) => { const n = r.p.length / 3, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n), S = new Float32Array(n), B = new Float32Array(n); for (let i = 0; i < n; i++) { X[i] = r.p[i * 3]; Y[i] = r.p[i * 3 + 1]; Z[i] = r.p[i * 3 + 2]; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : 0; } return { id, a: r.a, b: r.b, k: r.k, hw: r.w / 2, wk: r.wk || (r.k ? 1.6 : 2.4), reach: TD && r.k === 1 && r.a === r.b ? 27 : REACH, n, X, Y, Z, S, B, len: S[n - 1] }; });
 // Bahnübergänge: Strasse auf Gleishöhe bringen; Übergänge nebeneinander liegender Linien gehören zusammen
 export const XING = []; for (const l of RAILS) for (const [rid, rs, s, y] of l.cross) { const r = roads[rid]; let i = 0; while (i < r.n - 2 && r.S[i + 1] < rs) i++; const t = (rs - r.S[i]) / (r.S[i + 1] - r.S[i] || 1), yr = lerp(r.Y[i], r.Y[i + 1], t), D = y - yr, sn = Math.abs(Math.sin(Math.atan2(r.X[i + 1] - r.X[i], r.Z[i + 1] - r.Z[i]) - (() => { let j = 0; while (j < l.n - 2 && l.S[j + 1] < s) j++; return Math.atan2(l.X[j + 1] - l.X[j], l.Z[j + 1] - l.Z[j]); })())), hw = Math.min(26, 5 / Math.max(.2, sn));
   const F = r.k === 0 && Math.abs(r.Y[Math.min(i + 2, r.n - 1)] - r.Y[Math.max(0, i - 2)]) / (r.S[Math.min(i + 2, r.n - 1)] - r.S[Math.max(0, i - 2)]) > .09 ? clamp((Math.min(rs, r.len - rs) - hw) * .7, 26, 64) : 26; for (let k = 0; k < r.n; k++) { const d = Math.abs(r.S[k] - rs), e = r.k === 2 ? 0 : smooth(0, 9, Math.min(r.S[k], r.len - r.S[k])), w = (1 - smooth(hw + 3, hw + 20 + Math.abs(D) * 9, d)) * e, f = (1 - smooth(hw, hw + F, d)) * e; if (w > 0 || f > 0) r.Y[k] += D * w - (r.Y[k] - yr) * f; }
@@ -88,15 +103,15 @@ export function trackAt(s, off, o) { // s in Metern ab Startlinie, off > 0 recht
 const FLAT = !TR ? 0 : TR.run === 'grass' ? 2.5 : 14, KERB = TR ? 1.3 : 0;
 // Abstand zur Leitplanke: kleiner 0 = innerhalb der Strecke
 export function fence(x, z) { const r = nearestRoad(x, z); if (!r) return 99; const a = r.r, i = r.i, sd = (x - a.X[i]) * -(a.Z[i + 1] - a.Z[i]) + (z - a.Z[i]) * (a.X[i + 1] - a.X[i]) > 0 ? 1 : 0; return r.d - a.wall[sd][i]; }
-const G = 32, REACH = 58, gx = Math.ceil(NX * C / G), gz = Math.ceil(NZ * C / G); let cellStart, cellSeg;
+const G = 32, gx = Math.ceil(NX * C / G), gz = Math.ceil(NZ * C / G); let cellStart, cellSeg;
 const segR = [], segI = [];
 function indexRoads() {
-  for (const r of roads) for (let i = 0; i < r.n; i++) { const f = r.Y[i] - natural(r.X[i], r.Z[i]); r.B[i] = r.k || TR ? 0 : smooth(5, 7, f); }
+  for (const r of roads) for (let i = 0; i < r.n; i++) { const f = r.Y[i] - natural(r.X[i], r.Z[i]); r.B[i] = r.k || TR ? 0 : smooth(5, 7, f); if (TOWN.length && wet(r.X[i], r.Z[i]) > -.6) { r.B[i] = 1; r.river = true; } }
   for (const q of XING) for (let i = 0; i < q.r.n; i++) if (Math.abs(q.r.S[i] - q.s) < q.hw + 14) q.r.B[i] = 0; indexRails();
   const lists = new Map();
   for (const r of roads) for (let i = 0; i < r.n - 1; i++) {
     const id = segR.length; segR.push(r.id); segI.push(i);
-    const a = Math.floor((Math.min(r.X[i], r.X[i + 1]) - REACH - X0) / G), b = Math.floor((Math.max(r.X[i], r.X[i + 1]) + REACH - X0) / G), c = Math.floor((Math.min(r.Z[i], r.Z[i + 1]) - REACH - Z0) / G), d = Math.floor((Math.max(r.Z[i], r.Z[i + 1]) + REACH - Z0) / G);
+    const a = Math.floor((Math.min(r.X[i], r.X[i + 1]) - r.reach - X0) / G), b = Math.floor((Math.max(r.X[i], r.X[i + 1]) + r.reach - X0) / G), c = Math.floor((Math.min(r.Z[i], r.Z[i + 1]) - r.reach - Z0) / G), d = Math.floor((Math.max(r.Z[i], r.Z[i + 1]) + r.reach - Z0) / G);
     for (let q = Math.max(0, c); q <= Math.min(gz - 1, d); q++) for (let p = Math.max(0, a); p <= Math.min(gx - 1, b); p++) { const k = q * gx + p; let l = lists.get(k); if (!l) lists.set(k, l = []); l.push(id); }
   }
   cellStart = new Uint32Array(gx * gz + 1); let t = 0; for (let k = 0; k < gx * gz; k++) { cellStart[k] = t; t += lists.get(k)?.length || 0; } cellStart[gx * gz] = t; cellSeg = new Uint32Array(t);
@@ -109,7 +124,7 @@ function near(x, z) {
   const k = q * gx + p;
   for (let e = cellStart[k], E = cellStart[k + 1]; e < E; e++) {
     const s = cellSeg[e], r = roads[segR[s]], i = segI[s], ax = r.X[i], az = r.Z[i], dx = r.X[i + 1] - ax, dz = r.Z[i + 1] - az; let t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
-    const ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez); if (d > REACH) continue;
+    const ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez); if (d > r.reach) continue;
     let j = -1; for (let m = 0; m < nN; m++) if (nR[m] === r.id) { j = m; break; }
     if (j < 0) { if (nN > 60) continue; j = nN++; nR[j] = r.id; nD[j] = 1e9; }
     if (d < nD[j]) { nD[j] = d; nY[j] = r.Y[i] + (r.Y[i + 1] - r.Y[i]) * t; nB[j] = r.B[i] + (r.B[i + 1] - r.B[i]) * t; nI[j] = i; nT[j] = t; }
@@ -133,7 +148,10 @@ export function stationAt(x, z, m = 0) { for (const a of STN) if (Math.abs(x - a
 export const PDY = .36; export function platAt(x, z) { for (const a of STN) if (Math.abs(x - a.x) < 60 && Math.abs(z - a.z) < 60) { const [u, v] = stnUV(a, x, z); if (Math.abs(u) < PLAT && (v > 3.75 && v < 8.4 || v < -3.75 && v > -8.35)) return a; } return null; }
 export function roadDist(x, z, skip = -1, kindMax = 9) { near(x, z); let d = 1e9; for (let m = 0; m < nN; m++) if (nR[m] !== skip && roads[nR[m]].k <= kindMax) d = Math.min(d, nD[m] - roads[nR[m]].hw); return d; }
 export function nearestRoad(x, z, main) { near(x, z); let b = -1; for (let m = 0; m < nN; m++) if ((!main || roads[nR[m]].k === 0) && (b < 0 || nD[m] < nD[b])) b = m; if (b < 0) return null; const r = roads[nR[b]], i = nI[b]; return { r, i, t: nT[b], d: nD[b], y: nY[b], s: lerp(r.S[i], r.S[i + 1], nT[b]), b: nB[b] }; }
-export function height(x, z, cell = 4) {
+// Flussbett unter dem Wasserspiegel; das gezeichnete Gelände (terrainH) wird an der Uferlinie abgeschnitten statt abgesenkt
+const bed = (x, z, h) => { const t = townAt(x, z); if (!t || !t.S) return h; const s = wetT(t, x, z); return s > 0 ? Math.min(h, townLevel(t, x, z) - .7 - 2.6 * smooth(0, 4, s)) : h; };
+export const height = (x, z, cell = 4) => TOWN.length ? bed(x, z, terrainH(x, z, cell)) : terrainH(x, z, cell);
+export function terrainH(x, z, cell = 4) {
   let h = natural(x, z); const nr = STN.length ? nearRail(x, z) : 0; if (!near(x, z) && !nr) return h;
   const mg = cell * 1.45 + .6 + FLAT; let hi = 1e9, lo = -1e9, w = 0, sy = 0, sb = 0;
   for (let m = 0; m < nN; m++) {
@@ -153,7 +171,7 @@ export function ground(x, z, out = gi) {
   if (AIR.length) { const a = pavedAt(x, z); if (a) { out.y = a.y; out.t = 1; out.d = 5; out.bridge = 0; return out; } }
   if (STN.length) { const p = platAt(x, z); if (p) { out.y = p.y + PDY; out.t = 1; out.d = 5; out.bridge = 0; return out; } }
   near(x, z); let w = 0, sy = 0, sb = 0, e0 = 1e9;
-  for (let m = 0; m < nN; m++) { const e = nD[m] - roads[nR[m]].hw - 1.0 - KERB; if (e < e0) e0 = e; if (e < 0) { const q = e * e + .001; w += q; sy += q * nY[m]; sb += q * nB[m]; } }
+  for (let m = 0; m < nN; m++) { const e = nD[m] - roads[nR[m]].hw - 1.0 - KERB - (nB[m] > .45 && roads[nR[m]].river ? roads[nR[m]].wk : 0); if (e < e0) e0 = e; if (e < 0) { const q = e * e + .001; w += q; sy += q * nY[m]; sb += q * nB[m]; } }
   out.d = e0 + 1 + KERB; out.bridge = w ? sb / w : 0;
   if (e0 < -.8) { out.y = sy / w; out.t = 1; return out; }
   const rs = w ? sy / w : 0, h = height(x, z, 4); out.t = 0;
@@ -169,11 +187,12 @@ export function roadPos(r, s, off, out) { // Position auf Strasse; off>0 = recht
 /* ---------- Seen ---------- */
 const lakeBB = [];
 function indexLakes() { for (const [y, p] of W.lakes) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of p) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } lakeBB.push([a, b, c, d, y, p]); } }
-export function lakeAt(x, z, m = 0) {
+export function lakeAt(x, z, m = 0) { if (TOWN.length) { const t = townAt(x, z); if (t && t.S && wetT(t, x, z) > 0) return townLevel(t, x, z); } return oldLake(x, z, m); }
+function oldLake(x, z, m = 0) {
   for (const [a, b, c, d, y, p] of lakeBB) if (x > a - m && x < b + m && z > c - m && z < d + m) { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; if (r) return y; }
   return null;
 }
-export const lakeNear = (x, z, m) => { for (const [a, b, c, d, y] of lakeBB) if (x > a - m && x < b + m && z > c - m && z < d + m) return y; return -99; };
+export const lakeNear = (x, z, m) => { const t = townAt(x, z); if (t && t.S && wetT(t, x, z) > -m) return townLevel(t, x, z); for (const [a, b, c, d, y] of lakeBB) if (x > a - m && x < b + m && z > c - m && z < d + m) return y; return -99; };
 
 /* ---------- Bewuchs ---------- */
 export function forest(x, z, h) {
@@ -184,5 +203,5 @@ export function forest(x, z, h) {
   return smooth(.53, .60, f);
 }
 export const farm = (x, z) => MASK[clamp(Math.round((z - Z0) / C), 0, NZ - 1) * NX + clamp(Math.round((x - X0) / C), 0, NX - 1)] % 16 / 15;
-export const natH = natural, seed = hash;
+export const natH = (x, z) => TOWN.length ? bed(x, z, natural(x, z)) : natural(x, z), seed = hash;
 export const rawH = (i, j) => H[j * NX + i];

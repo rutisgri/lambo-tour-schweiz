@@ -61,10 +61,11 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `tools/lan/` | Prüfstand mit mehreren Spielern an einem Computer |
 | `tools/prep_tracks.py`, `tools/tracks/` | erzeugt `src/data/track_*.js` aus den Streckendaten |
 | `tools/prep.py` | erzeugt `src/data/world.js` aus den Kartendaten |
+| `src/town.js`, `tools/towns1.mjs`, `tools/towns.py`, `tools/towns2.py` | Ortschaften nach echtem Plan: Häuser, Ufermauern, Wahrzeichen; die Werkzeuge legen Strassen, Gebäude und Gewässer verkleinert in die Spielwelt und erzeugen `src/data/towns.js` (ersetzt die Strassen aus `prep.py`) |
 | `tools/airports.mjs` | sucht die Plätze der Flughäfen und erzeugt `src/data/airports.js` |
 | `android/` | Android-Hülle und Bauskript |
 
 ## Daten und Rechte
 
-Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/AWS, u. a. SRTM und EU-DEM). Seen und Grenze: Natural Earth. Rennstrecken: Verlauf von [f1-circuits](https://github.com/bacinger/f1-circuits) (MIT, © Tomislav Bacinger), Verlauf der Nordschleife aus einer GPS-Aufzeichnung; Wald, Wasser und Gebäude © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/), über Overture Maps. Die Dateien `src/data/track_*.js` stehen darum unter der ODbL. 3D-Engine: three.js (MIT).
+Höhen: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/AWS, u. a. SRTM und EU-DEM). Seen und Grenze: Natural Earth. Rennstrecken: Verlauf von [f1-circuits](https://github.com/bacinger/f1-circuits) (MIT, © Tomislav Bacinger), Verlauf der Nordschleife aus einer GPS-Aufzeichnung; Wald, Wasser und Gebäude an den Rennstrecken sowie Strassen, Häuser und Gewässer der 19 Orte © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/), über Overture Maps. Die Dateien `src/data/track_*.js` und `src/data/towns.js` stehen darum unter der ODbL. 3D-Engine: three.js (MIT).
 Inoffizielles Fanprojekt, nicht mit Automobili Lamborghini, Ferrari, Bugatti oder den Betreibern der Rennstrecken verbunden. Lamborghini, Ferrari, Bugatti, Pilatus und die Modellnamen sind Marken ihrer Inhaber.
