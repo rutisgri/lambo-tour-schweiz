@@ -111,3 +111,7 @@ body.ice:not(.foot) #walk{display:block}.ice #steer,.ice #bL,.ice #bR,.ice #bHan
 
 /* Pferd und Traktor */
 .horse #bHorn{display:none}.farm:not(.ride) #bRwy{display:block}.horse #bGas,.horse #bBrake{font-size:16px}.farm #bHand{font-size:15px}
+/* Schach */
+.brett #walk,.brett #drive{display:none!important}#wahl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center;padding:14px 18px;border-radius:14px;background:rgba(10,13,18,.9);font-size:19px;font-weight:600;pointer-events:auto}#wahl button{min-height:54px;padding:0 20px;border-radius:12px;background:var(--y);color:var(--ink);font-size:19px;font-weight:700}
+.brett:not(.foot) #ice{left:calc(14px + env(safe-area-inset-left));transform:none}.brett #toast{left:calc(14px + env(safe-area-inset-left));transform:none;max-width:min(300px,32vw);top:120px;text-align:left}.brett #ice b:empty{display:none}.brett #ice div{padding:6px 12px}@media(max-width:700px){.brett:not(.foot) #ice{top:calc(140px + env(safe-area-inset-top))}.brett #toast{max-width:80vw;top:220px}}
+.wurf #bBrake{display:none!important}.wurf #icePow{height:22px;width:min(380px,44vw);margin-left:calc(min(380px,44vw) / -2);bottom:22px}.wurf #icePow::after{content:'';position:absolute;top:0;bottom:0;left:calc(70% - var(--z) * 1%);width:calc(var(--z) * 2%);border:2px solid #fff;border-width:0 3px;background:rgba(53,196,106,.75)}

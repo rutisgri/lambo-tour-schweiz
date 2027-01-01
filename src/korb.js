@@ -1,0 +1,18 @@
+// Freiwurf: Flugbahn mit Ring, Brett, Netz und Boden. Ohne Grafik, damit es sich durchrechnen lässt.
+export const RIM = 12.425, RY = 3.05, RR = .225, BR = .121, LINE = 8.2, BB = 12.8, U0 = LINE + .16, H0 = 2.18, TH = 52 * Math.PI / 180, IDEAL = .7;
+const G = 9.81, D0 = RIM - U0, V0 = Math.sqrt(G * D0 * D0 / (2 * Math.cos(TH) ** 2 * (D0 * Math.tan(TH) - (RY - H0)))) * 1.004, soft = (e, z, f) => { const a = Math.abs(e); return a < z ? e * f : Math.sign(e) * (z * f + a - z); }; // Zielhilfe: kleine Fehler zählen weniger
+export const LVL = { leicht: { name: 'Leicht', k: .11, t: 1.35, sway: .25, off: 2.5, mark: 2, pz: .1, az: 1.7 }, mittel: { name: 'Mittel', k: .17, t: 1.15, sway: .7, off: 4, mark: 1, pz: .06, az: 1 }, schwer: { name: 'Schwer', k: .24, t: 1.0, sway: 1.3, off: 6, mark: 0, pz: .035, az: .5 } };
+export const speed = (p, lv) => V0 * (1 + soft(p - IDEAL, LVL[lv].pz, .22) * LVL[lv].k);
+export class Shot { // a: Richtung in rad (0 = genau auf den Korb), p: Kraft 0..1
+  constructor(a, p, lv) { a = soft(a, LVL[lv].az * Math.PI / 180, .3); const v = speed(p, lv), c = v * Math.cos(TH); this.u = U0; this.v = 0; this.h = H0; this.vu = c * Math.cos(a); this.vv = c * Math.sin(a); this.vh = v * Math.sin(TH); this.t = 0; this.acc = 0; this.hit = false; this.rim = 0; this.net = 0; this.done = false; this.ev = []; this.low = false; }
+  step(dt) { this.acc += Math.min(dt, .25); while (this.acc >= 1 / 240) { this.acc -= 1 / 240; this.sub(1 / 240); } }
+  bounce(nu, nh, nv, e, f = .96) { const d = this.vu * nu + this.vh * nh + this.vv * nv; if (d >= 0) return 0; this.vu -= (1 + e) * d * nu; this.vh -= (1 + e) * d * nh; this.vv -= (1 + e) * d * nv; this.vu *= f; this.vv *= f; return -d; }
+  sub(d) { this.t += d; const h0 = this.h; this.vh -= G * d; this.u += this.vu * d; this.v += this.vv * d; this.h += this.vh * d; const du = this.u - RIM, r = Math.hypot(du, this.v);
+    if (!this.hit && h0 > RY && this.h <= RY && r < RR - .03 && this.vh < 0) { this.hit = true; this.net = .42; this.ev.push(this.rim ? 'netz' : 'swish'); }
+    if (this.net > 0) { this.net -= d; if (this.h > RY - .5) { this.vu *= 1 - 5 * d; this.vv *= 1 - 5 * d; this.vh *= 1 - 2.2 * d; const m = RR - .07; if (r > m && this.h < RY - .02) { this.u = RIM + du / r * m; this.v = this.v / r * m; } } }
+    if (r > 1e-4 && !(this.net > 0 && this.h < RY - .05)) { const ku = RIM + du / r * RR, kv = this.v / r * RR, a = this.u - ku, b = this.h - RY, c = this.v - kv, l = Math.hypot(a, b, c), R = BR + .009; if (l < R) { const q = this.bounce(a / l, b / l, c / l, .46, .985); this.u = ku + a / l * R; this.h = RY + b / l * R; this.v = kv + c / l * R; if (q > .25) { this.rim++; this.ev.push('ring'); } } }
+    if (Math.abs(this.v) < .9 + BR * .5 && this.h > 2.9 - BR * .5 && this.h < 3.95 + BR * .5) { if (this.u > BB - BR && this.u < BB && this.vu > 0) { const q = this.bounce(-1, 0, 0, .6); this.u = BB - BR; if (q > .3) { this.ev.push('brett'); this.rim += .01; } } else if (this.u < BB + .05 + BR && this.u >= BB && this.vu < 0) { this.bounce(1, 0, 0, .6); this.u = BB + .05 + BR; } }
+    if (this.h > 2.96 && this.h < 3.06 + BR && Math.abs(this.v) < .08 && this.u > RIM + RR + .02 && this.u < BB && this.vh < 0 && this.h - BR < 3.06) { this.bounce(0, 1, 0, .4); this.h = 3.06 + BR; }
+    if (this.h < BR) { const q = this.bounce(0, 1, 0, .72, .97); this.h = BR; if (q > .5) this.ev.push('boden'); this.low = true; if (q < .5) { this.vu *= 1 - d * 2; this.vv *= 1 - d * 2; } }
+    if (this.u > 15.9) { this.vu = -Math.abs(this.vu) * .5; this.u = 15.9; } if (Math.abs(this.v) > 9.3) { this.vv *= -.5; this.v = Math.sign(this.v) * 9.3; }
+    if (this.low && !this.done && (this.end = (this.end || 0) + d) > .55) this.done = true; if (this.t > 7) this.done = true; } }

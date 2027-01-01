@@ -20,6 +20,9 @@
 - Eisstadion Chur: am westlichen Stadtrand in der Oberen Au, auf der Karte antippbar. Hineingehen und «Eishockey spielen» antippen. Drei Feldspieler und ein Torhüter je Mannschaft, drei Stufen, 3, 5 oder 10 Minuten oder ohne Zeit, bei Gleichstand Verlängerung. «Schuss» halten und loslassen, «Pass» spielt zum markierten Mitspieler, ohne Puck «Check» und «Pass rufen». Kamera zum Tor, von der Seite oder aus eigenen Augen. Im WLAN über «Zusammen im WLAN», «Eishockey in Chur» Mannschaften wählen und gegeneinander spielen; freie Plätze spielt der Computer, in ein laufendes Spiel kann man einsteigen.
 - Fussballstadion Schaffhausen: am nordöstlichen Stadtrand in Herblingen, auf der Karte antippbar. Hineingehen und «Fussball spielen» antippen. Fünf Feldspieler und ein Torhüter je Mannschaft, mit Einwurf, Eckball und Abstoss, ohne Abseits und Fouls. Stufen, Spielzeit, Steuerung und WLAN wie beim Eishockey; nachts brennt das Flutlicht.
 - Tennisanlage Basel: Sandplatz am östlichen Stadtrand, auf der Karte antippbar. Hineingehen und «Tennis spielen» antippen. Einzel oder Doppel, bis 3 Spiele, ein Satz, zwei Gewinnsätze oder nur Tie-Break, mit Einstand, Vorteil, zweitem Aufschlag und Seitenwechsel. Vor dem Ball «Schlag» drücken: geschlagen wird im richtigen Moment, mit dem Regler zielt man, länger halten gibt mehr Kraft. «Lob» spielt hoch, mit dem Regler nach hinten einen Stoppball. Computergegner in drei Stufen, im WLAN gegeneinander oder miteinander.
+- Schachplatz Zürich: grosses Brett mit mannshohen Figuren in der Stadt, auf der Karte antippbar. Eigene Figur antippen, dann das Zielfeld. Gegen den Computer in vier Stärken, zu zweit am gleichen Handy oder im WLAN, mit allen Regeln (Rochade, en passant, Umwandlung, Patt).
+- Basketballplatz Freiburg: Freiwürfe trainieren, auf der Karte antippbar. Mit dem Regler zielen, «Wurf» halten und im grünen Bereich loslassen. Drei Stufen, Training ohne Ende mit Rekord in Folge oder 5, 10 und 20 Würfe; im WLAN der Reihe nach gegeneinander, bei Gleichstand mit Stechen.
+- Versteckte Autos: ein Koenigsegg Jesko und ein Maserati MC20 stehen in zwei zufälligen Städten, bei jedem Spielstart woanders und nicht auf der Karte. Wer einen findet, kann damit fahren. Im WLAN stehen sie bei allen am gleichen Ort.
 - Rhein: fliesst nach echten Flussdaten von Chur in den Bodensee und weiter über Schaffhausen bis Basel, mit Brücken für Strasse und Bahn. Bei Neuhausen stürzt er über den Rheinfall, mit Felsen, Gischt und Rauschen, Schloss Laufen und einer Aussichtsterrasse (auf der Karte antippbar). Unterhalb liegen zwei Schnellboote, mit denen man bis Basel fahren kann.
 - Traktoren: stehen an den Feldern, auf der Karte antippbar. Einsteigen, «Pflug senken» oder «Mähwerk senken» und in Bahnen fahren. Oben links steht, wie viel vom Feld fertig ist. Die bearbeitete Fläche bleibt sichtbar, auch für alle im WLAN.
 - Quads: bei jeder Stadt stehen zwei auf der Wiese, auf der Karte antippbar. Sie fahren quer durchs Gelände und springen über Kuppen, mit «Drift» rutscht das Heck. In den Skigebieten stehen Raupenquads, die im Schnee jeden Hang hinaufkommen. Im WLAN kann jemand hinten mitfahren.
@@ -53,7 +56,7 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | Datei | Inhalt |
 | --- | --- |
 | `src/main.js` | Start, Spielablauf, Kameras, Ein- und Aussteigen |
-| `src/cars.js`, `src/carbody.js` | Automodelle und Karosserie-Modellierer |
+| `src/cars.js`, `src/cars2.js`, `src/cars3.js`, `src/carbody.js` | Automodelle und Karosserie-Modellierer |
 | `src/world.js`, `src/terrain.js` | Höhenmodell, Strassennetz, Gelände |
 | `src/roadmesh.js`, `src/city.js`, `src/flora.js` | Strassen, Häuser und Wahrzeichen, Wälder |
 | `src/vehicle.js`, `src/figure.js`, `src/actors.js`, `src/audio.js` | Fahrphysik, Figur mit Kleidern und Verkehr, Klang |
@@ -63,6 +66,8 @@ Die APK liegt danach unter `android/build/LamboTourSchweiz.apk`.
 | `src/skiarea.js`, `src/lifts.js`, `src/skimesh.js`, `src/ski.js`, `src/skirace.js`, `src/groomer.js`, `tools/ski.mjs`, `tools/skiglatt.mjs`, `tools/skiseil.mjs` | Pisten im Gelände, Bahnen, Aussehen, Skifahren, Rennen, Pistenfahrzeuge, Planung der Skigebiete |
 | `src/hockey.js`, `src/icegame.js`, `src/skater.js`, `src/rink.js`, `tools/hockey.mjs` | Eishockey: Regeln, Puck und Computerspieler; Anzeige, Steuerung und WLAN; Spielerfiguren; Halle; Probespiele ohne Anzeige |
 | `src/soccer.js`, `src/soccergame.js`, `src/kicker.js`, `src/stadium.js`, `tools/soccer.mjs` | Fussball: Regeln, Ball und Computerspieler; Anbindung an `icegame.js`; Spielerfiguren; Stadion; Probespiele ohne Anzeige |
+| `src/chess.js`, `src/chessgame.js`, `tools/schach.mjs` | Schach: Regeln und Computergegner; Platz, Figuren und Bedienung; Prüfung der Zugregeln |
+| `src/korb.js`, `src/korbgame.js`, `tools/korb.mjs` | Freiwürfe: Flugbahn mit Ring und Brett; Platz, Anzeige und WLAN; Trefferfenster je Stufe |
 | `src/felder.js`, `src/tractor.js` | Feldraster, Weiden, gepflügte und gemähte Bahnen; Traktor mit Pflug und Mähwerk |
 | `src/quad.js` | Quad mit Rädern und Raupenquad: Fahrverhalten, Standplätze, Modell |
 | `src/tiere.js`, `src/horse.js`, `src/data/tiere.js`, `tools/tiere.mjs` | Pferde und Kühe: Fell und Gangarten; Reiten; erzeugte Modelle und ihr Bauplan |

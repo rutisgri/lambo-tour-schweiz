@@ -5,7 +5,7 @@ import { line, arches, floor, mirrorPod, exhaust, finishCabin } from './cars.js'
 const P = ['paint', 'accent'], SIDE = ['b2', 'b3', 'b4'], ALL = ['b0', 'b1', 'b2', 'b3', 'b4', 'b5'];
 const PLANE = { side: [2, 1, 0], top: [0, 2, 1], front: [0, 1, 2] };
 // Punkt auf der Aussenfläche: grösste (bzw. bei rear kleinste) Koordinate quer zur Projektionsebene
-function on(b, proj, u, v, off = .006, rear) {
+export function on(b, proj, u, v, off = .006, rear) {
   const [i, j, k] = PLANE[proj]; let best = null;
   for (const f of b.f) {
     if (f.tag === 'part' || f.tag === 'wall' || f.mat === 'liner') continue; const [p, q, r] = f.v.map(o => o.p), d = (q[i] - p[i]) * (r[j] - p[j]) - (r[i] - p[i]) * (q[j] - p[j]); if (Math.abs(d) < 1e-10) continue;
@@ -15,11 +15,11 @@ function on(b, proj, u, v, off = .006, rear) {
   if (best === null) return null; const o = [0, 0, 0]; o[i] = u; o[j] = v; o[k] = best + (rear ? -off : off); return o;
 }
 // Zierleiste/Lichtband, das der Oberfläche folgt
-function strip(b, proj, pts, r, mat, off = .004, rear) {
+export function strip(b, proj, pts, r, mat, off = .004, rear) {
   const Q = []; for (let i = 0; i < pts.length - 1; i++) { const n = Math.max(1, Math.ceil(Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) / .05)); for (let k = i ? 1 : 0; k <= n; k++) { const o = on(b, proj, pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k / n, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k / n, off, rear); if (o) Q.push(o); } }
   if (Q.length > 1) b.tube(Q, r, mat, 6);
 }
-const lamp = (b, x, y, r, depth = .03) => { const o = on(b, 'front', x, y, 0, true); if (!o) return; b.lathe([[0, -depth], [r * .55, -depth], [r * .6, -depth * .8], [r, -depth * .6], [r * 1.05, .03]], o, 'z', 'tail', 20); b.lathe([[r * 1.02, -depth * .7], [r * 1.22, -depth * .5], [r * 1.24, .03]], o, 'z', 'black', 20); b.lathe([[0, -depth * 1.08], [r * .32, -depth * 1.08]], o, 'z', 'chrome', 14); };
+export const lamp = (b, x, y, r, depth = .03) => { const o = on(b, 'front', x, y, 0, true); if (!o) return; b.lathe([[0, -depth], [r * .55, -depth], [r * .6, -depth * .8], [r, -depth * .6], [r * 1.05, .03]], o, 'z', 'tail', 20); b.lathe([[r * 1.02, -depth * .7], [r * 1.22, -depth * .5], [r * 1.24, .03]], o, 'z', 'black', 20); b.lathe([[0, -depth * 1.08], [r * .32, -depth * 1.08]], o, 'z', 'chrome', 14); };
 
 /* ---------- Ferrari SF90 Stradale ---------- */
 export function sf90() {

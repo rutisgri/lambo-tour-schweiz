@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Body, circle } from './carbody.js';
 import { sf90, f40, veyron, chiron } from './cars2.js';
+import { jesko, mc20 } from './cars3.js';
 
 export function line(k, c) { return { k, c }; }
 
@@ -417,11 +418,17 @@ export const CARS = [
   { id: 'veyron', name: 'Bugatti Veyron 16.4', make: veyron, paint: '#b3131a', accent: '#101113', rim: '#d0d2d5', cal: '#222', trim: '#8a4a22', ps: 1001, cyl: 16, eng: 'W16', top: 407, kg: 1888, acc: 2.5, grip: 1.08, gears: 7, rpm: 6500, colors: ['#b3131a', '#1c4fa0', '#c8cbd0', '#e07a10'] },
 ];
 
+// die zwei versteckten Autos: stehen bei jedem Spielstart in einer anderen Stadt und sind sonst nirgends zu finden
+export const SECRET = [
+  { id: 'jesko', name: 'Koenigsegg Jesko', make: jesko, paint: '#e6e8e8', accent: '#e2600c', rim: '#1b1c1f', cal: '#e2600c', trim: '#e2600c', ps: 1600, cyl: 8, top: 480, kg: 1420, acc: 2.5, grip: 1.2, gears: 9, rpm: 8500, colors: ['#e6e8e8'] },
+  { id: 'mc20', name: 'Maserati MC20', make: mc20, paint: '#1d57b8', accent: '#111316', rim: '#2b2d31', cal: '#1d57b8', trim: '#1d57b8', ps: 630, cyl: 6, top: 325, kg: 1500, acc: 2.9, grip: 1.14, gears: 8, rpm: 8000, colors: ['#1d57b8'] },
+];
+
 /* ---------- Materialien + Zusammenbau ---------- */
 let shared, texGrille, texCarbon;
 function canvasTex(n, fn, rep) { const c = document.createElement('canvas'); c.width = c.height = n; fn(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep, rep); t.anisotropy = 4; return t; }
 // alles, womit man auf der Karte fahren kann
-export const ALL = CARS.concat(BIKES), RACERS = CARS.concat(BIKES.filter(b => b.two === 'moto')); // Rennstrecke: Autos und Motorräder
+export const ALL = CARS.concat(BIKES, SECRET), RACERS = CARS.concat(BIKES.filter(b => b.two === 'moto'), SECRET); // Rennstrecke: Autos und Motorräder
 export function sharedMats() {
   if (shared) return shared;
   const S = (color, roughness, metalness, x = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...x });
