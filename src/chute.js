@@ -1,10 +1,11 @@
 // Fallschirmsprung: freier Fall, lenkbarer Gleitschirm, Landung
 import * as THREE from 'three';
 import { ground, lakeAt, SIZE } from './world.js';
+import { roof } from './munotgeo.js';
 import { clamp, lerp } from './util.js';
 export class Chute {
   constructor(x, y, z, yaw, v, vy) { this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.v = v; this.vy = vy; this.open = false; this.k = 0; this.t = 0; this.roll = 0; this.pitch = 0; this.low = y - this.floor() < 140; this.def = { heli: false, vs: 0 }; }
-  floor() { const w = lakeAt(this.x, this.z), g = ground(this.x, this.z).y; this.water = w != null && w > g; return this.water ? w : g; }
+  floor() { const w = lakeAt(this.x, this.z), g = roof(this.x, this.z) ?? ground(this.x, this.z).y; this.water = w != null && w > g; return this.water ? w : g; }
   get air() { return this.y - this.gy; }
   get kmh() { return Math.hypot(this.v, this.vy) * 3.6; }
   get state() { return this.open ? 2 : 1; }

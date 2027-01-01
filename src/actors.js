@@ -6,6 +6,7 @@ import { roads, W, roadPos, ground, cityAt, lakeAt, XING } from './world.js';
 import { boxesAt } from './city.js';
 import { dress as dressUp } from './figure.js';
 import { clamp, lerp, pick } from './util.js';
+import { on as onMunot, walk as munWalk } from './munotgeo.js';
 export class Person {
   constructor(look) {
     this.root = new THREE.Group(); const hips = this.hips = new THREE.Group(); hips.position.y = .93; this.root.add(hips); this.head = new THREE.Group(); this.head.position.y = .752; this.head.scale.setScalar(.94); hips.add(this.head);
@@ -17,10 +18,11 @@ export class Person {
     const l = Math.min(1, Math.hypot(mx, my)), top = run ? 5.4 : 3.1, tv = !own ? l * top : Math.abs(my) < .14 ? 0 : my > 0 ? my * top : my * 2; this.v = lerp(this.v, tv, clamp(dt * 9, 0, 1));
     if (own) { if (Math.abs(mx) > .08) this.yaw -= Math.sign(mx) * Math.abs(mx) ** 1.4 * 2.5 * dt; } else if (l > .08) { const a = camYaw + Math.atan2(-mx, my); let d = (a - this.yaw) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.yaw += d * clamp(dt * 10, 0, 1); }
     const ox = this.x, oz = this.z; this.x += Math.sin(this.yaw) * this.v * dt; this.z += Math.cos(this.yaw) * this.v * dt; const R = .34;
-    for (const b of boxesAt(this.x, this.z)) { const c = Math.cos(b.r), s = Math.sin(b.r), dx = this.x - b.x, dz = this.z - b.z, u = c * dx - s * dz, v = s * dx + c * dz, hu = b.w / 2 + R, hv = b.d / 2 + R; if (Math.abs(u) < hu && Math.abs(v) < hv) { let nu = u, nv = v; if (hu - Math.abs(u) < hv - Math.abs(v)) nu = Math.sign(u) * hu; else nv = Math.sign(v) * hv; this.x = b.x + c * nu + s * nv; this.z = b.z - s * nu + c * nv; } }
+    for (const b of boxesAt(this.x, this.z)) { if (b.mun) continue; const c = Math.cos(b.r), s = Math.sin(b.r), dx = this.x - b.x, dz = this.z - b.z, u = c * dx - s * dz, v = s * dx + c * dz, hu = b.w / 2 + R, hv = b.d / 2 + R; if (Math.abs(u) < hu && Math.abs(v) < hv) { let nu = u, nv = v; if (hu - Math.abs(u) < hv - Math.abs(v)) nu = Math.sign(u) * hu; else nv = Math.sign(v) * hv; this.x = b.x + c * nu + s * nv; this.z = b.z - s * nu + c * nv; } }
     for (const q of solids) { const dx = this.x - q.x, dz = this.z - q.z; if (Math.abs(dx) + Math.abs(dz) > 9) continue; if (q.low) continue; const s = Math.sin(q.yaw), c = Math.cos(q.yaw), v = dx * s + dz * c, u = dx * c - dz * s, hu = (q.rw ? q.rw * .7 : 1.02) + R * .5, hv = q.len || (q.hl || 1.3) + 1.05; if (Math.abs(u) < hu && Math.abs(v) < hv) { let nu = u, nv = v; if (hu - Math.abs(u) < hv - Math.abs(v)) nu = Math.sign(u || 1) * hu; else nv = Math.sign(v) * hv; this.x = q.x + c * nu + s * nv; this.z = q.z - s * nu + c * nv; } }
     const deep = (x, z) => { const w = lakeAt(x, z); return w != null && ground(x, z).y < w - .5; }; if (deep(this.x, this.z) && !deep(ox, oz)) { if (!deep(ox, this.z)) this.x = ox; else if (!deep(this.x, oz)) this.z = oz; else { this.x = ox; this.z = oz; } }
-    this.y = lerp(this.y, ground(this.x, this.z).y + (this.onWalk() ? .11 : 0), clamp(dt * 14, 0, 1)); this.ph += this.v * dt * 2.35; this.anim();
+    const M = onMunot(this.x, this.z) && munWalk(ox, oz, this.x, this.z, this.y); if (M) { this.x = M.x; this.z = M.z; }
+    this.y = lerp(this.y, M ? M.y : ground(this.x, this.z).y + (this.onWalk() ? .11 : 0), clamp(dt * 14, 0, 1)); this.ph += this.v * dt * 2.35; this.anim();
   }
   onWalk() { const g = ground(this.x, this.z); return g.d > .1 && g.d < 2.4 && cityAt(this.x, this.z).d < cityAt(this.x, this.z).c.r; }
   anim() { const k = clamp(Math.abs(this.v) / 3.1, 0, 1.5), s = Math.sin(this.ph), a = .55 * k; this.legs[0][0].rotation.x = -s * a; this.legs[1][0].rotation.x = s * a; this.legs[0][1].rotation.x = Math.max(0, Math.cos(this.ph)) * .95 * k + .04; this.legs[1][1].rotation.x = Math.max(0, -Math.cos(this.ph)) * .95 * k + .04; this.arms[0][0].rotation.set(s * a * .8, 0, .11); this.arms[1][0].rotation.set(-s * a * .8, 0, -.11); this.arms[0][1].rotation.x = this.arms[1][1].rotation.x = -.25 - .5 * k * .6; this.hips.position.y = .93 + Math.abs(Math.cos(this.ph)) * .035 * k; this.hips.rotation.set(.05 * k, s * .07 * k, 0); this.head.rotation.set(-.04 * k, -s * .06 * k, 0); this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.yaw; }
